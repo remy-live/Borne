@@ -1,0 +1,9 @@
+{
+  "nom": "La déesse",
+  "jeux": ["yoga", "mur"],
+  "torse": 0,
+  "brasG": [-90, -180],
+  "brasD": [90, 180],
+  "jambeG": [-62, -4],
+  "jambeD": [62, 4]
+}

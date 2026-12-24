@@ -1,0 +1,6 @@
+node_modules/
+modeles/
+photos/
+.profil-chrome/
+.DS_Store
+tests/captures/

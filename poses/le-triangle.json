@@ -1,0 +1,9 @@
+{
+  "nom": "Le triangle",
+  "jeux": ["yoga"],
+  "torse": 62,
+  "brasG": [180, 180],
+  "brasD": [4, 2],
+  "jambeG": [-30, -28],
+  "jambeD": [30, 28]
+}

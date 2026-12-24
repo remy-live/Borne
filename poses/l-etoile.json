@@ -1,0 +1,9 @@
+{
+  "nom": "L’étoile",
+  "jeux": ["yoga", "mur"],
+  "torse": 0,
+  "brasG": [-128, -128],
+  "brasD": [128, 128],
+  "jambeG": [-26, -26],
+  "jambeD": [26, 26]
+}

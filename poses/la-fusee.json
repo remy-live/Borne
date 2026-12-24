@@ -1,0 +1,9 @@
+{
+  "nom": "La fusée",
+  "jeux": ["mur"],
+  "torse": 0,
+  "brasG": [-170, -180],
+  "brasD": [170, 180],
+  "jambeG": [-6, -3],
+  "jambeD": [6, 3]
+}

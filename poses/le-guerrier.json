@@ -1,0 +1,9 @@
+{
+  "nom": "Le guerrier",
+  "jeux": ["yoga", "mur"],
+  "torse": 0,
+  "brasG": [-90, -90],
+  "brasD": [90, 90],
+  "jambeG": [-58, -4],
+  "jambeD": [42, 40]
+}

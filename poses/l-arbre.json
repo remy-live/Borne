@@ -1,0 +1,9 @@
+{
+  "nom": "L’arbre",
+  "jeux": ["yoga"],
+  "torse": 0,
+  "brasG": [-172, -188],
+  "brasD": [172, 188],
+  "jambeG": [-4, 0],
+  "jambeD": [62, -52]
+}

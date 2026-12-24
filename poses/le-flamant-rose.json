@@ -1,0 +1,9 @@
+{
+  "nom": "Le flamant rose",
+  "jeux": ["yoga", "mur"],
+  "torse": 0,
+  "brasG": [-104, -84],
+  "brasD": [104, 84],
+  "jambeG": [-3, 0],
+  "jambeD": [70, -20]
+}

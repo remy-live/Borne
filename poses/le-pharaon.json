@@ -1,0 +1,9 @@
+{
+  "nom": "Le pharaon",
+  "jeux": ["mur"],
+  "torse": 0,
+  "brasG": [-90, -180],
+  "brasD": [90, 0],
+  "jambeG": [-8, -4],
+  "jambeD": [8, 4]
+}
