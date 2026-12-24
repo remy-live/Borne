@@ -76,7 +76,7 @@ class Regles {
     vol.pique = vers(vol.pique, borner((vol.y - avant) / dt / 900, -0.6, 0.6), 10, dt);
     vol.aile = Math.sin(partie.temps * 16);
     vol.etourdi = Math.max(0, vol.etourdi - dt);
-    if (j.hauteur < -AMPLITUDE * 0.85 && !vol.squat) { vol.squat = true; partie.photo(j); }
+    if (j.hauteur < -AMPLITUDE * 0.6 && !vol.squat) { vol.squat = true; partie.photo(j); }
     if (j.hauteur > -0.1) vol.squat = false;
     for (const f of this.etoiles) if (Math.hypot(f.x - vol.x, f.y - vol.y) < RAYON + 26) {
       f.pris = true;
@@ -89,6 +89,7 @@ class Regles {
         o.juges.add(j);
         vol.etourdi = 1.2;
         partie.perdre(j, 0, { x: vol.x + 60, y: vol.y - 60, mot: 'Boum !' });
+        partie.photo(j);
         partie.eclats.jeter(vol.x, vol.y, [j.couleur, j.clair, '#fff'], { nombre: 18, taille: 11 });
       } else if (o.x < vol.x - LARGEUR / 2 - RAYON) {
         o.juges.add(j);

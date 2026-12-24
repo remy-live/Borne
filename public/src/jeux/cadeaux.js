@@ -111,14 +111,15 @@ export default {
   creer: partie => new Regles(partie),
   robot(m, j, partie) {
     if (!j.corps) return;
-    const [g, d] = partie.couloir(j), portee = j.epaules.y + j.torse * 0.6;
+    const [g, d] = partie.couloir(j), portee = j.epaules.y + j.torse * 0.9;
     const libres = partie.regles.objets.filter(o => o.x > g - 60 && o.x < d + 60 && o.y < portee && o.y > 0);
     const bon = libres.filter(o => o.genre !== 'tarte').sort((a, b) => b.y - a.y)[0];
     const danger = libres.find(o => o.genre === 'tarte' && Math.abs(o.x - j.corps.nez.x) < j.torse * 0.6 && o.y > j.corps.nez.y - 330);
     m.cibleG = m.cibleD = null;
     if (danger && !j.numero) m.xVoulu = j.corps.nez.x + (danger.x > j.corps.nez.x ? -1 : 1) * j.torse * 0.8;
     else if (bon) m.xVoulu = bon.x - Math.sign(bon.x - partie.centre(j)) * j.torse * 0.7;
-    m.xVoulu = borner(m.xVoulu, g, d);
-    if (bon && bon.y > j.corps.nez.y - j.torse * 1.1) m[bon.x < j.epaules.x ? 'cibleG' : 'cibleD'] = { x: bon.x, y: bon.y + 26 };
+    m.xVoulu = borner(m.xVoulu, g + j.torse * 0.5, d - j.torse * 0.3);
+    // Il laisse descendre les cadeaux avant de les prendre : l'aperçu est plus parlant
+    if (bon && bon.y > j.corps.nez.y + j.torse * 0.1) m[bon.x < j.epaules.x ? 'cibleG' : 'cibleD'] = { x: bon.x, y: bon.y + 26 };
   }
 };
