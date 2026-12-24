@@ -1,6 +1,5 @@
-import { AMBRE, CREME, Eclats, texte } from '../dessin/outils.js';
-import { feuillage } from '../dessin/decor.js';
-import { tete } from '../dessin/ecureuil.js';
+import { CREME, Eclats, POLICE, texte } from '../dessin/outils.js';
+import { teteJoueur } from '../dessin/pantin.js';
 import { Gestes } from '../noyau/gestes.js';
 import { hasard } from '../noyau/maths.js';
 import { IDENTITES } from '../noyau/joueurs.js';
@@ -24,7 +23,7 @@ function record(id, score) {
 }
 
 export class EcranResultat {
-  constructor(borne, partie) { Object.assign(this, { borne, partie }); }
+  constructor(borne, partie) { Object.assign(this, { borne, partie, jeu: partie.jeu }); }
 
   entrer() {
     const { partie, borne } = this, { joueurs, jeu, regles } = partie, u = jeu.unite ? ` ${jeu.unite}` : '';
@@ -46,8 +45,8 @@ export class EcranResultat {
       this.detail = r.battu && meilleur ? 'Nouveau record de la soirée' : `Record de la soirée : ${r.valeur}${u}`;
     }
     if (this.vainqueurs.length === 1) borne.bus.annoncer('victoire', { joueur: this.vainqueurs[0] });
-    // La borne joue avec l'autre écureuil
-    this.heros = this.vainqueurs.length ? this.vainqueurs : [IDENTITES[1 - joueurs[0].numero]];
+    // La borne joue avec l'autre couleur
+    this.heros = this.vainqueurs.length ? this.vainqueurs : [{ numero: 1 - joueurs[0].numero, ...IDENTITES[1 - joueurs[0].numero] }];
     borne.equipe.liberer();
   }
 
@@ -56,7 +55,7 @@ export class EcranResultat {
     this.eclats.avancer(dt);
     if (this.vainqueurs.length && this.temps < 4 && Math.random() < dt * 9) {
       const { L, H } = this.borne.scene;
-      this.eclats.jeter(hasard(0, L), hasard(0, H * 0.4), ['#ffb52e', '#e2483d', '#6fc3d8', '#fff8e7', '#7ed957'], { nombre: 16, force: 420, taille: 11 });
+      this.eclats.jeter(hasard(0, L), hasard(0, H * 0.4), ['#ffc43d', '#f0453a', '#38c6d9', '#fffaf0', '#7ed957'], { nombre: 16, force: 420, taille: 11 });
     }
     const geste = this.temps > 1.5 && this.gestes.lire(this.borne.equipe.meneur(t), t, dt);
     if (geste) this.commander(geste);
@@ -72,11 +71,11 @@ export class EcranResultat {
 
   dessiner(c, t) {
     const { L, H } = this.borne.scene, { photos } = this.borne.photographe;
-    voile(c, L, H, 0.62);
-    feuillage(c, L);
-    c.font = '800 88px "Baloo 2",sans-serif';
+    const { theme, tete = teteJoueur } = this.partie.jeu;
+    voile(c, L, H, 0.72, theme.teinte);
+    c.font = `800 88px ${POLICE}`;
     const l = Math.min(L * 0.7, c.measureText(this.titre).width);
-    texte(c, this.titre, L / 2, 160, 88, { couleur: AMBRE, largeur: L * 0.7 });
+    texte(c, this.titre, L / 2, 160, 88, { couleur: theme.accent, largeur: L * 0.7 });
     for (const s of [-1, 1]) // un vainqueur de chaque côté du titre, ou les deux en cas d'égalité
       tete(c, { x: L / 2 + s * (l / 2 + 78), y: 160 - Math.abs(Math.sin(t / 220)) * 16, taille: 34, angle: s * 0.12 },
         this.heros.at(s < 0 ? 0 : -1), { sourire: 1.2, ouverture: 0.4 });
@@ -93,7 +92,7 @@ export class EcranResultat {
       texte(c, perdues ? 'Certaines photos n’ont pas pu être rangées' : 'Tes photos sont dans l’album de la soirée', L / 2, 712, 30, { graisse: 600, couleur: perdues ? '#ff9c8f' : CREME });
     } else tete(c, { x: L / 2, y: 470, taille: 110, angle: Math.sin(t / 500) * 0.06 }, this.heros[0], { sourire: 1 });
     this.eclats.dessiner(c);
-    consigneBalayer(c, L / 2 - 262, 818, 'pour un autre jeu', t);
-    consigneLever(c, L / 2 + 262, 818, 'pour rejouer', t, this.gestes.progression);
+    consigneBalayer(c, L / 2 - 262, 818, 'pour un autre jeu', t, theme);
+    consigneLever(c, L / 2 + 262, 818, 'pour rejouer', t, theme, this.gestes.progression);
   }
 }

@@ -1,13 +1,14 @@
 import { auHasard, distance } from '../noyau/maths.js';
-import { AMBRE, CREME, anneau, ovale, trait } from '../dessin/outils.js';
-import { patte } from '../dessin/pantin.js';
+import { AMBRE, CREME, anneau, forme, ovale, trait, voiler } from '../dessin/outils.js';
+import { club } from '../dessin/decor.js';
+import { gant } from '../dessin/pantin.js';
 
 const RYTHME = 112, TEMPS = 60 / RYTHME;
-const ANNONCE = 1.5;    // secondes entre l'apparition d'une cible et son temps
+const ANNONCE = 1.15;   // secondes entre l'apparition d'une cible et son temps
 const FENETRE = 0.24;   // secondes d'avance ou de retard acceptées
 const RAYON = 0.34;     // en torses
 // Places autour des épaules, en torses
-const PLACES = { mainG: [[-1.0, -0.72], [-1.25, 0.0], [-0.85, 0.72]], mainD: [[1.0, -0.72], [1.25, 0.0], [0.85, 0.72]] };
+const PLACES = { mainG: [[-0.86, -0.72], [-1.08, 0.02], [-0.8, 0.74]], mainD: [[0.86, -0.72], [1.08, 0.02], [0.8, 0.74]] };
 const COULEURS = { mainG: '#ff5fa2', mainD: '#4fd1ff' };
 
 class Regles {
@@ -61,30 +62,28 @@ class Regles {
 
   dessiner(c) {
     const { partie } = this, { L, H, temps } = partie, pulse = 1 - (temps / TEMPS) % 1;
-    c.fillStyle = 'rgba(38,16,74,.42)';
+    c.fillStyle = 'rgba(26,11,61,.36)';
     c.fillRect(0, 0, L, H);
-    ['#ff5fa2', '#4fd1ff', '#ffd23f', '#8cff6b'].forEach((couleur, i) => { // projecteurs
-      const a = Math.sin(temps * 0.9 + i * 1.7) * 0.5, x = L / 2, bout = x + Math.tan(a) * H;
-      c.globalAlpha = 0.1 + pulse * 0.1;
-      c.fillStyle = couleur;
-      c.beginPath(); c.moveTo(x, 70); c.lineTo(bout - 130, H); c.lineTo(bout + 130, H); c.fill();
+    ['#ff5fa2', '#ffd23f', '#4fd1ff'].forEach((couleur, i) => { // projecteurs, plus forts sur le temps
+      const x = L * (0.5 + (i - 1) * 0.42), bout = L / 2 + Math.sin(temps * 0.8 + i * 2.1) * L * 0.42;
+      c.globalAlpha = 0.09 + pulse * 0.1;
+      forme(c, couleur, () => { c.moveTo(x, 0); c.lineTo(bout - 150, H); c.lineTo(bout + 150, H); });
     });
     c.globalAlpha = 1;
-    this.#boule(c, L / 2, 128 + 4 * pulse, 58, temps);
-    for (const q of this.cibles) {
-      if (!q.j.corps) continue;
-      const o = this.#position(q), r = RAYON * q.j.torse * 0.72, reste = (q.quand - temps) / ANNONCE;
-      if (q.etat !== 'attend') { c.globalAlpha = Math.max(0, 1 - (temps - q.quand) / 0.4) * (q.etat === 'ratee' ? 0.4 : 1); }
-      else c.globalAlpha = Math.min(1, (1 - reste) * 4);
-      const alpha = c.globalAlpha;
-      c.globalAlpha = alpha * 0.45;
-      ovale(c, COULEURS[q.main], o.x, o.y, r);
-      c.globalAlpha = alpha;
-      anneau(c, CREME, o.x, o.y, r, 7);
-      if (q.etat === 'attend') anneau(c, COULEURS[q.main], o.x, o.y, r * (1 + Math.max(0, reste) * 1.7), 9); // se referme pile sur le temps
-      c.globalAlpha = 1;
-    }
-    for (const j of partie.joueurs) if (j.corps) for (const m of j.mains) if (m.v > 0.3) patte(c, m, j, j.torse * 0.13);
+    this.#boule(c, L / 2, 168 + 5 * pulse, 58, temps);
+    for (const j of partie.joueurs) if (j.corps) for (const m of j.mains) if (m.v > 0.3) gant(c, m, j, j.torse * 0.11);
+    for (const q of this.cibles) if (q.j.corps) this.#cible(c, q, temps);
+  }
+
+  #cible(c, q, temps) {
+    const o = this.#position(q), r = RAYON * q.j.torse * 0.66, reste = Math.max(0, (q.quand - temps) / ANNONCE), couleur = COULEURS[q.main];
+    const attend = q.etat === 'attend';
+    // Les cibles lointaines restent discrètes : seule la prochaine attire l'œil
+    c.globalAlpha = attend ? Math.min(1, (1 - reste) * 1.9) : Math.max(0, 1 - (temps - q.quand) / 0.35) * (q.etat === 'ratee' ? 0.35 : 1);
+    ovale(c, voiler(couleur, attend ? 0.42 : 0.8), o.x, o.y, r * (attend ? 1 : 1.25));
+    anneau(c, CREME, o.x, o.y, r, 7);
+    if (attend) anneau(c, couleur, o.x, o.y, r * (1 + reste * 0.95), 9); // se referme pile sur le temps
+    c.globalAlpha = 1;
   }
 
   #boule(c, x, y, r, t) {
@@ -104,11 +103,12 @@ class Regles {
 
 export default {
   id: 'disco',
-  nom: 'Disco casse-noisette',
+  nom: 'La fièvre du disco',
   regle: 'Pose la main sur chaque cercle, pile quand il se referme.',
   detection: 'corps',
   cadrage: 'buste',
   duree: 60,
+  theme: { encre: '#1a0b3d', accent: '#ff5fa2', teinte: '#5b21b6', decor: club },
   rythme: RYTHME,
   creer: partie => new Regles(partie),
   robot(m, j, partie) {

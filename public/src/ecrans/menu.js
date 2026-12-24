@@ -1,8 +1,7 @@
 import { JEUX, CADRAGES } from '../jeux/index.js';
 import { reglages } from '../reglages.js';
-import { AMBRE, CREME, texte } from '../dessin/outils.js';
-import { feuillage } from '../dessin/decor.js';
-import { patte } from '../dessin/pantin.js';
+import { CREME, melerCouleurs, ovale, texte, voiler } from '../dessin/outils.js';
+import { gant } from '../dessin/pantin.js';
 import { Apercu } from '../noyau/apercu.js';
 import { Gestes } from '../noyau/gestes.js';
 import { vers } from '../noyau/maths.js';
@@ -27,6 +26,7 @@ export class EcranMenu {
     this.gestes.remettre();
     this.seul = 0;
     this.borne.equipe.liberer();
+    for (const j of this.borne.equipe.joueurs) j.habiller();
   }
 
   #carte(i) {
@@ -82,10 +82,13 @@ export class EcranMenu {
 
   dessiner(c, t) {
     const { scene, equipe, vision, source } = this.borne, { L, H } = scene, { l, h, haut } = this.#mesures;
-    voile(c, L, H, 0.34);
-    feuillage(c, L);
-    texte(c, reglages.titre, L / 2, 62, 50, { largeur: L * 0.6 });
-    const base = Math.round(this.position);
+    // Le menu prend la couleur du jeu : elle glisse de l'une à l'autre avec le carrousel
+    const base = Math.round(this.position), gauche = Math.floor(this.position), k = this.position - gauche;
+    const [a, b] = [gauche, gauche + 1].map(i => JEUX[this.#rang(i)].theme);
+    const theme = Object.fromEntries(['teinte', 'encre', 'accent'].map(nom => [nom, melerCouleurs(a[nom], b[nom], k)]));
+    voile(c, L, H, source === 'camera' && vision.utilisable ? 0.62 : 1, theme.teinte);
+    for (const [x, y, r] of [[0.06, 0.94, 330], [0.97, 0.06, 300], [0.9, 1.02, 210], [0.12, 0.02, 180]]) ovale(c, voiler(theme.accent, 0.16), L * x, H * y, r + Math.sin(t / 1600 + x * 9) * 16);
+    texte(c, reglages.titre, L / 2, 62, 54, { largeur: L * 0.6, contour: theme.encre });
     for (const i of [base - 2, base + 2, base - 1, base + 1, base]) {
       const d = i - this.position, k = Math.max(0, 1 - Math.abs(d)), e = 0.7 + 0.3 * k;
       const x = L / 2 + Math.sign(d) * (Math.min(1, Math.abs(d)) * l * 0.91 + Math.max(0, Math.abs(d) - 1) * l * 0.76);
@@ -98,39 +101,39 @@ export class EcranMenu {
       c.save();
       c.clip();
       c.drawImage(this.#carte(i).image, -l / 2, -h / 2, l, h);
-      c.fillStyle = `rgba(23,48,31,${0.55 * (1 - k)})`;
+      c.fillStyle = voiler(theme.encre, 0.55 * (1 - k));
       c.fillRect(-l / 2, -h / 2, l, h);
       c.restore();
-      c.strokeStyle = k > 0.5 ? CREME : '#9fb8a4';
+      c.strokeStyle = k > 0.5 ? CREME : 'rgba(255,250,240,.55)';
       c.lineWidth = 10;
       c.stroke();
       c.restore();
     }
-    this.#remplir(c, L / 2 - l / 2, haut, l, h);
+    this.#remplir(c, L / 2 - l / 2, haut, l, h, theme.accent);
     const { jeu } = this, y = haut + h;
-    etiquette(c, `${jeu.detection === 'visage' ? 'Avec le visage' : 'Avec le corps'}, à ${CADRAGES[jeu.cadrage].metres}. 1 ou 2 joueurs`, L / 2, y + 2, { taille: 25 });
-    texte(c, jeu.nom, L / 2, y + 72, 70, { largeur: L * 0.8 });
-    texte(c, jeu.regle, L / 2, y + 130, 33, { graisse: 600, largeur: L * 0.9 });
+    etiquette(c, `${jeu.detection === 'visage' ? 'Avec le visage' : 'Avec le corps'}, à ${CADRAGES[jeu.cadrage].metres}. 1 ou 2 joueurs`, L / 2, y + 2, { taille: 25, fond: theme.encre });
+    texte(c, jeu.nom, L / 2, y + 72, 70, { largeur: L * 0.8, contour: theme.encre });
+    texte(c, jeu.regle, L / 2, y + 130, 33, { graisse: 600, largeur: L * 0.9, contour: theme.encre });
     const absent = !equipe.meneur(t);
-    if (source === 'camera' && vision.etat !== 'prete') this.#etatCamera(c, L, vision);
-    else if (absent) texte(c, 'Approche-toi pour jouer !', L / 2, 826 + Math.sin(t / 260) * 7, 60, { couleur: AMBRE });
+    if (source === 'camera' && vision.etat !== 'prete') this.#etatCamera(c, L, vision, theme);
+    else if (absent) texte(c, 'Approche-toi pour jouer !', L / 2, 826 + Math.sin(t / 260) * 7, 60, { couleur: theme.accent, contour: theme.encre });
     else {
-      consigneBalayer(c, L / 2 - 262, 826, 'pour voir un autre jeu', t);
-      consigneLever(c, L / 2 + 262, 826, 'pour jouer à celui-ci', t, this.gestes.progression);
+      consigneBalayer(c, L / 2 - 262, 826, 'pour voir un autre jeu', t, theme);
+      consigneLever(c, L / 2 + 262, 826, 'pour jouer à celui-ci', t, theme, this.gestes.progression);
     }
     for (const j of equipe.presents(t)) if (j.corps) {
       const hanches = j.hanches.y;
-      for (const m of j.mains) if (m.v > 0.4 && m.y < hanches) patte(c, m, j, 32);
+      for (const m of j.mains) if (m.v > 0.4 && m.y < hanches) gant(c, m, j, 30);
     }
   }
 
   // Le contour de la carte se remplit pendant que les bras restent levés
-  #remplir(c, x, y, l, h) {
+  #remplir(c, x, y, l, h, couleur) {
     const k = this.gestes.progression;
     if (!k) return;
     const tour = 2 * (l + h) - 8 * 34 + 2 * Math.PI * 34;
     c.save();
-    c.strokeStyle = AMBRE;
+    c.strokeStyle = couleur;
     c.lineWidth = 18;
     c.lineCap = 'round';
     c.setLineDash([tour * k, tour]);
@@ -140,8 +143,8 @@ export class EcranMenu {
     c.restore();
   }
 
-  #etatCamera(c, L, { etat, message }) {
+  #etatCamera(c, L, { etat, message }, { encre, accent }) {
     const s = { camera: 'Autorise la caméra pour jouer', modeles: 'La borne se réveille…', erreur: message }[etat] ?? '';
-    texte(c, s, L / 2, 826, 40, { couleur: AMBRE, largeur: L * 0.92 });
+    texte(c, s, L / 2, 826, 40, { couleur: accent, contour: encre, largeur: L * 0.92 });
   }
 }

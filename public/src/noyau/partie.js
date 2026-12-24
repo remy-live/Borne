@@ -5,7 +5,9 @@
 //   detection            'corps' ou 'visage'
 //   cadrage              'visage', 'buste' ou 'pied' : la distance à la borne
 //   duree                en secondes
+//   theme                { encre, accent, teinte, decor(c, L, H) } : les couleurs et le décor du jeu
 //   rythme               facultatif, en battements par minute
+//   equipes, tete        facultatifs : noms et couleurs des équipes, tête affichée à côté des scores
 //   creer(partie)        renvoie { avancer(dt), dessiner(c) }
 //   robot(m, joueur, partie, dt)   fait jouer une marionnette : aperçus, tests, debug
 import { reglages } from '../reglages.js';
@@ -21,8 +23,8 @@ export class Partie {
     this.temps = 0;
     this.t = 0;
     this.eclats = new Eclats();
-    this.bulles = new Bulles();
-    for (const j of joueurs) j.score = 0;
+    this.bulles = new Bulles(this);
+    for (const j of joueurs) { j.score = 0; j.habiller(jeu.equipes); }
     this.regles = jeu.creer(this);
   }
 

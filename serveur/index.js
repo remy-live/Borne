@@ -1,4 +1,4 @@
-// Petit serveur local : sert la borne, range les photos et les poses. Rien ne sort de la machine.
+// Petit serveur local : sert la borne, range les photos et les poses.
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
@@ -24,6 +24,13 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.wasm': 'application/wasm',
   '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg'
 };
+
+// La page ne peut parler qu'à ce serveur. MediaPipe tente d'envoyer un journal d'utilisation
+// à Google : le navigateur le bloque, comme tout autre envoi vers l'extérieur.
+const SECURITE = [
+  "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "connect-src 'self'",
+  "img-src 'self' data: blob:", "media-src 'self' blob:", "object-src 'none'", "base-uri 'none'"
+].join('; ');
 
 const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
@@ -79,7 +86,7 @@ async function servirFichier(req, res, chemin) {
   if (!info || !info.isFile()) return repondre(res, 404, { erreur: `${chemin} introuvable` });
   res.writeHead(200, {
     'content-type': TYPES[path.extname(fichier)] ?? 'application/octet-stream',
-    'content-length': info.size, 'cache-control': 'no-cache'
+    'content-length': info.size, 'cache-control': 'no-cache', 'content-security-policy': SECURITE
   });
   if (req.method === 'HEAD') return res.end();
   createReadStream(fichier).on('error', () => res.destroy()).pipe(res);

@@ -1,6 +1,6 @@
 // Réglages de la borne. Le panneau de debug (touche D) les modifie et les garde sur la machine.
 const DEFAUT = {
-  titre: 'La borne des écureuils', // affiché au menu et sous les photos
+  titre: 'La borne à jeux', // affiché au menu et sous les photos
   camera: '',                      // identifiant de la webcam, vide = celle par défaut
   volume: 0.8,
   transparence: 0.8,               // masques d'écureuil : 1 = opaque

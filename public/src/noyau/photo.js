@@ -29,9 +29,9 @@ export class Photographe {
     image.height = canvas.height + bandeau;
     const c = image.getContext('2d');
     c.drawImage(canvas, 0, 0);
-    c.fillStyle = '#fff8e7';
+    c.fillStyle = '#fffaf0';
     c.fillRect(0, canvas.height, image.width, bandeau);
-    c.fillStyle = '#17301f';
+    c.fillStyle = jeu.theme.encre;
     c.textBaseline = 'middle';
     c.font = `800 ${bandeau * 0.55}px ${POLICE}`;
     c.fillText(reglages.titre, bandeau * 0.5, canvas.height + bandeau * 0.54);

@@ -1,5 +1,13 @@
 export const POLICE = '"Baloo 2","Arial Rounded MT Bold","Trebuchet MS",sans-serif';
-export const NUIT = '#17301f', CREME = '#fff8e7', AMBRE = '#ffb52e', FEUILLE = '#4a8f3c', ROUGE = '#e2483d', VERT = '#7ed957';
+export const NUIT = '#1d1a2b', CREME = '#fffaf0', AMBRE = '#ffc43d', ROUGE = '#f0453a', VERT = '#7ed957';
+
+// « #rrggbb » + opacité -> couleur utilisable par le canevas
+export const voiler = (hex, opacite) => hex + Math.round(opacite * 255).toString(16).padStart(2, '0');
+
+export function melerCouleurs(a, b, k) {
+  const lire = (hex, i) => parseInt(hex.slice(i, i + 2), 16);
+  return `#${[1, 3, 5].map(i => Math.round(lire(a, i) + (lire(b, i) - lire(a, i)) * k).toString(16).padStart(2, '0')).join('')}`;
+}
 
 export function forme(c, couleur, trace) {
   c.fillStyle = couleur;
@@ -86,13 +94,16 @@ export class Eclats {
 
 // Mots qui montent et disparaissent : « +3 », « Aïe ! »
 export class Bulles {
-  constructor() { this.liste = []; }
+  constructor(vue) { this.vue = vue; this.liste = []; }
   dire(s, x, y, couleur = CREME, taille = 54) { this.liste.push({ s, x, y, couleur, taille, vie: 1 }); }
   avancer(dt) { this.liste = this.liste.filter(b => (b.vie -= dt) > 0); }
   dessiner(c) {
     for (const b of this.liste) {
       c.globalAlpha = Math.min(1, b.vie * 2.5);
-      texte(c, b.s, b.x, b.y - (1 - b.vie) * 90, b.taille * Math.min(1, 0.6 + (1 - b.vie) * 4), { couleur: b.couleur });
+      c.font = `800 ${b.taille}px ${POLICE}`;
+      const bord = c.measureText(b.s).width / 2 + 24; // jamais coupé au bord, jamais caché par les scores
+      const x = Math.min(this.vue.L - bord, Math.max(bord, b.x)), y = Math.max(140, b.y - (1 - b.vie) * 90);
+      texte(c, b.s, x, y, b.taille * Math.min(1, 0.6 + (1 - b.vie) * 4), { couleur: b.couleur });
     }
     c.globalAlpha = 1;
   }

@@ -3,8 +3,8 @@ import { borner, distance, milieu, vers } from './maths.js';
 
 export const OUBLI = 700; // ms avant de considérer qu'un joueur est parti
 export const IDENTITES = [
-  { nom: 'Roux', poil: '#d9682b', ombre: '#a84516', clair: '#ffb37a' },
-  { nom: 'Gris', poil: '#8d95a3', ombre: '#5d6573', clair: '#d3dae6' }
+  { nom: 'Rouge', couleur: '#f0453a', ombre: '#b3261e', clair: '#ffc9c2' },
+  { nom: 'Bleu', couleur: '#2b7fff', ombre: '#1650b8', clair: '#c4dcff' }
 ];
 const ARTICULATIONS = ['nez', 'coudeG', 'coudeD', 'poignetG', 'poignetD', 'hancheG', 'hancheD', 'genouG', 'genouD'];
 
@@ -33,9 +33,12 @@ export function decrireVisage({ oeilG, oeilD, front, menton, levreH, levreB, exp
 export class Joueur {
   constructor(numero) {
     this.numero = numero;
-    Object.assign(this, IDENTITES[numero]);
+    this.habiller();
     this.oublier();
   }
+
+  // Un jeu peut donner ses propres noms et couleurs aux deux équipes
+  habiller(equipes = IDENTITES) { Object.assign(this, equipes[this.numero]); }
 
   oublier() {
     this.corps = this.corpsBrut = this.visage = this.visageBrut = this.repere = null;
@@ -112,7 +115,7 @@ export class Joueur {
   }
 }
 
-// Donne chaque corps trouvé au bon joueur. Roux est toujours à gauche de l'écran, Gris à droite.
+// Donne chaque corps trouvé au bon joueur. Rouge est toujours à gauche de l'écran, Bleu à droite.
 export class Equipe {
   constructor() {
     this.joueurs = [new Joueur(0), new Joueur(1)];

@@ -1,7 +1,6 @@
 // Un jeu qui se joue tout seul avec des marionnettes : l'aperçu du menu et les tests.
 import { CADRAGES } from '../jeux/index.js';
-import { clairiere } from '../dessin/decor.js';
-import { ecureuil } from '../dessin/pantin.js';
+import { bonhomme } from '../dessin/pantin.js';
 import { Joueur } from './joueurs.js';
 import { Partie } from './partie.js';
 import { placerMarionnettes } from './simulateur.js';
@@ -41,8 +40,8 @@ export class Apercu {
   }
 
   dessiner(c) {
-    clairiere(c, this.L, this.H);
-    for (const j of this.joueurs) ecureuil(c, j);
+    this.jeu.theme.decor(c, this.L, this.H);
+    for (const j of this.joueurs) bonhomme(c, j);
     this.partie.dessiner(c);
   }
 }

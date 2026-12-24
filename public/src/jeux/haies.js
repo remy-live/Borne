@@ -1,6 +1,7 @@
 import { hasard, mix, vers } from '../noyau/maths.js';
-import { boite, ovale, trait } from '../dessin/outils.js';
-import { tete } from '../dessin/ecureuil.js';
+import { boite, forme, ovale, trait } from '../dessin/outils.js';
+import { stade } from '../dessin/decor.js';
+import { PEAU, teteJoueur } from '../dessin/pantin.js';
 
 const VITESSE = [400, 640], SAUT = 0.8, HAUTEUR_SAUT = 158;
 const SEUIL_SAUT = 0.13, SEUIL_BAISSE = -0.24; // en torses
@@ -12,10 +13,10 @@ class Regles {
     const { H, L } = partie;
     this.obstacles = []; // le même parcours pour les deux
     this.fin = 900;
-    this.x = L * 0.2;
     this.pistes = partie.joueurs.map((j, i) => ({
-      j, sol: partie.solo ? H * 0.84 : i ? H * 0.93 : H * 0.5, haut: partie.solo ? 1.25 : 1,
-      ciel: partie.solo ? 620 : i ? 285 : 450, // place libre au-dessus de la piste
+      // Les deux couloirs sont en bas, le plus loin un peu plus petit : on voit bien les joueurs au-dessus
+      // et un peu en avance, pour que les coureurs ne se cachent pas l'un l'autre
+      j, x: L * (partie.solo ? 0.2 : i ? 0.14 : 0.23), sol: partie.solo ? H * 0.9 : i ? H * 0.965 : H * 0.835, haut: partie.solo ? 1.3 : i ? 1 : 0.86,
       parcouru: 0, saut: 0, enAir: false, baisse: 0, chute: 0, juges: new Set()
     }));
   }
@@ -23,7 +24,7 @@ class Regles {
   avancer(dt) {
     const { partie } = this, p = partie.progression, premier = Math.max(...this.pistes.map(q => q.parcouru));
     while (this.fin < premier + partie.L + 400) {
-      this.obstacles.push({ d: this.fin, genre: Math.random() < 0.55 ? 'haie' : 'branche' });
+      this.obstacles.push({ d: this.fin, genre: Math.random() < 0.55 ? 'haie' : 'barre' });
       this.fin += hasard(620, 900) * mix(1, 1.25, p);
     }
     for (const q of this.pistes) this.#courir(q, mix(...VITESSE, p), dt);
@@ -48,8 +49,8 @@ class Regles {
         q.juges.add(o);
         o.casse = true;
         q.chute = 1.1;
-        partie.perdre(j, 0, { x: this.x + 40, y: q.sol - 190 * q.haut, mot: 'Aïe !' });
-        partie.eclats.jeter(this.x + 40, q.sol - 60, o.genre === 'haie' ? ['#4a8f3c', '#2f6b35'] : ['#855632', '#4a8f3c'], { nombre: 18 });
+        partie.perdre(j, 0, { x: q.x + 40, y: q.sol - 190 * q.haut, mot: 'Aïe !' });
+        partie.eclats.jeter(q.x + 40, q.sol - 60, o.genre === 'haie' ? ['#fffaf0', j.couleur] : ['#ffc43d', '#1d1a2b'], { nombre: 18 });
       }
     }
     j.score = Math.floor(q.parcouru / PAR_METRE);
@@ -58,57 +59,72 @@ class Regles {
   #altitude(q) { return q.saut ? Math.sin((1 - q.saut / SAUT) * Math.PI) * HAUTEUR_SAUT : 0; }
 
   dessiner(c) {
-    const { partie } = this, { L } = partie;
+    const { partie } = this, { L, H } = partie, haut = this.pistes[0].sol - (partie.solo ? 96 : 88);
+    boite(c, '#fffaf0', 0, haut - 7, L, 7);
+    boite(c, '#d8512f', 0, haut, L, H - haut);
+    boite(c, '#c44526', 0, haut, L, 16);
+    this.pistes.forEach((q, i) => {
+      if (i) boite(c, '#fffaf0', 0, (this.pistes[0].sol + q.sol) / 2 + 2, L, 5); // ligne entre les couloirs
+      for (let x = -(q.parcouru % 210); x < L; x += 210) boite(c, 'rgba(255,250,240,.4)', x, q.sol + 14, 84, 6, 3);
+    });
     for (const q of this.pistes) {
-      c.fillStyle = 'rgba(201,138,75,.9)';
-      c.fillRect(0, q.sol, L, partie.solo ? partie.H - q.sol : 74);
-      c.fillStyle = 'rgba(74,143,60,.95)';
-      c.fillRect(0, q.sol - 8, L, 16);
-      for (let x = -(q.parcouru % 150); x < L; x += 150) boite(c, 'rgba(255,248,231,.75)', x, q.sol + 36, 70, 9, 4);
       for (const o of this.obstacles) {
-        const x = this.x + o.d - q.parcouru;
+        const x = q.x + o.d - q.parcouru;
         if (x < -120 || x > L + 120) continue;
         c.save();
         c.translate(x, q.sol);
         c.scale(q.haut, q.haut);
         c.globalAlpha = q.juges.has(o) ? 0.45 : 1;
-        if (o.genre === 'haie') this.#haie(c); else this.#branche(c, q.ciel);
+        if (o.genre === 'haie') this.#haie(c, q.j); else this.#barre(c);
         c.restore();
       }
       this.#coureur(c, q);
     }
   }
 
-  #haie(c) {
-    for (const s of [-1, 1]) boite(c, '#855632', s * 26 - 6, -58, 12, 58, 4);
-    for (const [dx, dy, r] of [[-28, -62, 25], [28, -62, 25], [0, -72, 30], [-14, -48, 23], [16, -46, 23]]) ovale(c, dy < -60 ? '#4a8f3c' : '#2f6b35', dx, dy, r);
-    ovale(c, '#fff', -10, -72, 5); ovale(c, '#fff', 20, -60, 5); ovale(c, '#ffb3d1', 4, -54, 5);
+  #haie(c, j) {
+    for (const s of [-1, 1]) { boite(c, '#33304a', s * 34 - 5, -70, 10, 72, 4); boite(c, '#33304a', s * 34 - 20, -4, 40, 8, 4); }
+    boite(c, '#fffaf0', -50, -84, 100, 24, 6);
+    for (const x of [-46, -8, 30]) boite(c, j.couleur, x, -84, 18, 24);
   }
 
-  #branche(c, ciel) { // elle pend du haut : il faut se baisser
-    for (const [dx, x] of [[-16, -26], [22, 18]]) trait(c, '#6b4226', 11, [{ x: dx, y: -ciel }, { x: dx + 5, y: -ciel / 2 - 80 }, { x, y: -150 }]);
-    for (const [dx, dy, r] of [[-40, -140, 30], [0, -168, 38], [36, -205, 34], [-16, -122, 24], [30, -150, 28]]) ovale(c, dy > -150 ? '#2f6b35' : '#4a8f3c', dx, dy, r, r * 0.8);
+  #barre(c) { // trop basse pour passer debout, trop haute pour sauter
+    for (const s of [-1, 1]) boite(c, '#33304a', s * 52 - 6, -226, 12, 228, 4);
+    c.save();
+    c.beginPath(); c.roundRect(-64, -222, 128, 118, 12); c.clip();
+    boite(c, '#ffc43d', -64, -222, 128, 118);
+    for (let x = -190; x < 90; x += 52) forme(c, '#1d1a2b', () => { c.moveTo(x, -104); c.lineTo(x + 26, -104); c.lineTo(x + 144, -222); c.lineTo(x + 118, -222); });
+    c.restore();
+    ovale(c, '#fffaf0', 0, -163, 38);
+    trait(c, '#f0453a', 11, [{ x: 0, y: -184 }, { x: 0, y: -146 }, { x: -15, y: -160 }, { x: 0, y: -144 }, { x: 15, y: -160 }]);
   }
 
   #coureur(c, q) {
-    const { j } = q, t = q.parcouru / 46, court = !q.saut;
+    const { j, baisse: b } = q, t = q.parcouru / 46, saute = q.saut > 0;
     c.save();
-    c.translate(this.x, q.sol - this.#altitude(q) * q.haut);
+    c.translate(q.x, q.sol - this.#altitude(q) * q.haut);
     c.scale(q.haut, q.haut);
-    if (q.chute) c.rotate(Math.sin(q.chute * 14) * 0.25);
-    const y = -58 + q.baisse * 22 + (court ? Math.abs(Math.sin(t)) * -7 : 0);
-    const queue = Math.sin(t) * 9;
-    c.lineCap = 'round';
-    c.strokeStyle = j.ombre; c.lineWidth = 34;
-    c.beginPath(); c.moveTo(-26, y + 6); c.bezierCurveTo(-74, y + 24, -92, y - 34 + queue, -66, y - 66 + queue + q.baisse * 26); c.stroke();
-    for (const s of [0, Math.PI]) {
-      const a = court ? Math.sin(t + s) : s ? 0.9 : -0.9;
-      trait(c, j.ombre, 15, [{ x: -8 + s * 6, y: y + 16 }, { x: -8 + s * 6 + a * 25, y: y + 42 - q.baisse * 12 }, { x: -2 + s * 6 + a * 36, y: -4 }]);
+    if (q.chute) c.rotate(Math.sin(q.chute * 14) * 0.3);
+    const vers = (p, a, l) => ({ x: p.x + Math.sin(a) * l, y: p.y + Math.cos(a) * l });
+    const hanche = { x: -4, y: -56 + 25 * b - (saute ? 0 : Math.abs(Math.sin(t)) * 6 * (1 - b)) };
+    const penche = Math.PI - 0.24 - b * 1.05, cou = vers(hanche, penche, 46); // le buste plonge vers l'avant
+    const membre = (depart, a1, a2, l1, l2, epais, couleur) => {
+      const milieu = vers(depart, a1, l1), bout = vers(milieu, a2, l2);
+      bout.y = Math.min(bout.y, saute ? 99 : -3);
+      trait(c, couleur, epais, [depart, milieu, bout]);
+      return bout;
+    };
+    for (const s of [Math.PI, 0]) { // jambe du fond, puis jambe de devant
+      const a = saute ? (s ? -1.1 : 1.25) : Math.sin(t + s) * 0.95;
+      const pied = membre(hanche, a, a - (saute ? (s ? 0.9 : 0.1) : 0.3 + 0.9 * Math.max(0, -Math.cos(t + s))), 28, 30, 13, s ? '#e8bf98' : PEAU);
+      ovale(c, '#fffaf0', pied.x + 5, pied.y - 1, 12, 7);
+      if (s) membre(cou, Math.sin(t) * 0.9, Math.sin(t) * 0.9 + 1.3, 20, 20, 10, '#e8bf98');
     }
-    ovale(c, j.poil, 0, y, 38, 29 - q.baisse * 5, -0.35 + q.baisse * 0.3);
-    ovale(c, '#fff3dc', 9, y + 8, 22, 16, -0.3);
-    trait(c, j.poil, 12, [{ x: 16, y: y - 2 }, { x: 34 + Math.sin(t) * 9, y: y + 13 }]);
-    tete(c, { x: 27 + q.baisse * 14, y: y - 45 + q.baisse * 30, taille: 27, angle: 0.08 }, j, q.chute ? { ouverture: 0.7, clinG: 1, clinD: 1 } : { sourire: 0.7 });
+    trait(c, '#33304a', 25, [hanche, vers(hanche, penche, 8)]);
+    trait(c, j.couleur, 27, [vers(hanche, penche, 14), vers(cou, penche, -6)]);
+    membre(cou, -Math.sin(t) * 0.9, -Math.sin(t) * 0.9 + 1.3, 20, 20, 11, PEAU);
+    const nez = vers(cou, penche, 27);
+    teteJoueur(c, { x: nez.x + 3, y: nez.y - 4, taille: 19, angle: 0.06 + b * 0.25 }, j, q.chute ? { ouverture: 0.8, clinG: 1, clinD: 1 } : { sourire: 0.9 });
     c.restore();
   }
 }
@@ -116,10 +132,11 @@ class Regles {
 export default {
   id: 'haies',
   nom: 'La course de haies',
-  regle: 'Saute par-dessus les haies, baisse-toi sous les branches.',
+  regle: 'Saute par-dessus les haies, baisse-toi sous les barres.',
   detection: 'corps',
   cadrage: 'pied',
   duree: 60,
+  theme: { encre: '#1f2f63', accent: '#ffc43d', teinte: '#d8512f', decor: stade },
   unite: 'm',
   creer: partie => new Regles(partie),
   robot(m, j, partie, dt) {
@@ -131,6 +148,6 @@ export default {
     const reagit = o && m.decide.get(o);
     if (reagit && o.genre === 'haie' && devant < 215 && devant > 90 && !m.elan) m.elan = 0.55;
     m.saut = m.elan > 0.2 ? Math.sin((0.55 - m.elan) / 0.35 * Math.PI) * 0.4 : 0;
-    m.accroupi = reagit && o.genre === 'branche' && devant < 260 ? 0.85 : 0;
+    m.accroupi = reagit && o.genre === 'barre' && devant < 260 ? 0.85 : 0;
   }
 };

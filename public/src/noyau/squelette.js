@@ -32,18 +32,17 @@ export function construire(pose, { x, sol, torse }) {
   return p;
 }
 
-// Plie le bras pour amener la main sur une cible (ou au plus près)
+// Amène la main sur une cible, ou au plus près. Quand la cible est proche, un vrai bras plie
+// surtout vers l'avant, ce qui se voit peu de face : le coude ne s'écarte donc qu'un peu, vers le bas.
 export function tendreBras(p, c, cible, torse) {
-  const e = p[`epaule${c}`], a = LONGUEURS.bras * torse, b = (LONGUEURS.avantBras + LONGUEURS.main) * torse;
-  const d = Math.min(a + b - 1, Math.max(Math.abs(a - b) + 1, distance(e, cible)));
-  const vise = Math.atan2(cible.y - e.y, cible.x - e.x);
-  const ouvre = Math.acos((a * a + d * d - b * b) / (2 * a * d));
-  // Deux façons de plier : le coude tombe toujours du côté bas
-  const [coude] = [vise + ouvre, vise - ouvre].map(q => ({ x: e.x + Math.cos(q) * a, y: e.y + Math.sin(q) * a, v: 1 })).sort((u, v) => v.y - u.y);
-  const main = { x: e.x + Math.cos(vise) * d, y: e.y + Math.sin(vise) * d, v: 1 };
-  p[`coude${c}`] = coude;
+  const e = p[`epaule${c}`], portee = (LONGUEURS.bras + LONGUEURS.avantBras + LONGUEURS.main) * torse;
+  const d = distance(e, cible) || 1, k = Math.min(1, portee / d);
+  const main = { x: e.x + (cible.x - e.x) * k, y: e.y + (cible.y - e.y) * k, v: 1 };
+  const plie = Math.min(0.2 * torse, Math.sqrt(Math.max(0, portee ** 2 - (d * k) ** 2)) / 2), m = milieu(e, main);
+  const sens = main.x >= e.x ? 1 : -1; // perpendiculaire au bras, du côté du bas
+  p[`coude${c}`] = { x: m.x - (main.y - e.y) / (d * k) * plie * sens, y: m.y + Math.abs(main.x - e.x) / (d * k) * plie, v: 1 };
   p[`main${c}`] = main;
-  p[`poignet${c}`] = { ...milieu(main, milieu(main, coude)), v: 1 };
+  p[`poignet${c}`] = { ...milieu(main, milieu(main, p[`coude${c}`])), v: 1 };
 }
 
 const direction = (a, b) => Math.atan2(b.x - a.x, b.y - a.y) / RAD;

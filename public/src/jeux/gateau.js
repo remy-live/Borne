@@ -1,8 +1,6 @@
 import { borner, hasard, mix } from '../noyau/maths.js';
-import { AMBRE, boite, ovale, trait } from '../dessin/outils.js';
-import { fanion } from '../dessin/decor.js';
-import { tete } from '../dessin/ecureuil.js';
-import { IDENTITES } from '../noyau/joueurs.js';
+import { AMBRE, boite, forme, ovale, trait } from '../dessin/outils.js';
+import { guirlande, reception } from '../dessin/decor.js';
 
 const PAR_ETAGE = 4;      // secondes d'équilibre pour gagner un étage
 const ETAGES = 6;         // une pièce montée complète
@@ -61,7 +59,7 @@ class Regles {
   }
 
   dessiner(c) {
-    fanion(c, this.partie.L, 20);
+    guirlande(c, this.partie.L, this.partie.temps);
     for (const [j, p] of this.plateaux) {
       if (p.tombe) {
         const k = 1 - p.tombe.vie / 0.9;
@@ -87,7 +85,7 @@ class Regles {
       boite(c, '#f2f6f9', -l + 10, -11, l * 2 - 20, 7, 4);
       const danger = Math.abs(p.place);
       if (danger > 0.55) boite(c, '#e2483d', p.place > 0 ? l - 44 : -l, -13, 44, 22, 11);
-      for (const s of [-1, 1]) ovale(c, j.poil, s * p.largeur / 2, 6, j.torse * 0.1);
+      for (const s of [-1, 1]) ovale(c, j.couleur, s * p.largeur / 2, 6, j.torse * 0.1);
       c.restore();
     }
   }
@@ -102,8 +100,14 @@ class Regles {
       for (let x = -l / 2 + 24; x < l / 2 - 8; x += 34) ovale(c, i % 2 ? '#e2483d' : AMBRE, decale + x, y + 30, 5);
     }
     const y = -etages * 46;
-    trait(c, '#fff', 5, [{ x: -44, y: y + 2 }, { x: 44, y: y + 2 }]);
-    IDENTITES.forEach((q, i) => tete(c, { x: i ? 21 : -21, y: y - 26, taille: 15 }, q, { sourire: 1 }));
+    for (const [x, h, r, couleur] of [[-17, -34, 19, '#f0453a'], [17, -46, 23, '#e0488f']]) { // deux cœurs piqués au sommet
+      trait(c, '#fff', 5, [{ x: x * 0.7, y: y + 4 }, { x, y: y + h + r }]);
+      forme(c, couleur, () => {
+        c.moveTo(x, y + h + r);
+        c.bezierCurveTo(x - r * 1.7, y + h - r * 0.1, x - r * 0.9, y + h - r * 1.4, x, y + h - r * 0.45);
+        c.bezierCurveTo(x + r * 0.9, y + h - r * 1.4, x + r * 1.7, y + h - r * 0.1, x, y + h + r);
+      });
+    }
     c.restore();
   }
 }
@@ -115,6 +119,7 @@ export default {
   detection: 'corps',
   cadrage: 'buste',
   duree: 60,
+  theme: { encre: '#5b2a3c', accent: '#ffd98a', teinte: '#c9647c', decor: reception },
   creer: partie => new Regles(partie),
   robot(m, j, partie) {
     if (!j.corps) return;

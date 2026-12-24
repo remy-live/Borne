@@ -1,39 +1,46 @@
-// Dessine un corps : écureuil complet (joueur simulé), silhouette pleine ou guide coloré.
+// Dessine un corps : bonhomme (joueur simulé), silhouette pleine ou guide coloré.
 import { distance, milieu } from '../noyau/maths.js';
-import { mimiqueDe, tete } from './ecureuil.js';
-import { ROUGE, VERT, forme, ovale, trait } from './outils.js';
+import { ROUGE, VERT, forme, ovale, texte, trait } from './outils.js';
+import { frimousse, mimiqueDe } from './visage.js';
 
 const torseDe = p => distance(milieu(p.epauleG, p.epauleD), milieu(p.hancheG, p.hancheD));
 const MEMBRES = {
   brasG: ['epauleG', 'coudeG', 'poignetG'], brasD: ['epauleD', 'coudeD', 'poignetD'],
   jambeG: ['hancheG', 'genouG', 'chevilleG'], jambeD: ['hancheD', 'genouD', 'chevilleD']
 };
+export const PEAU = '#ffe3c2';
+const CHEVEUX = ['#4a2c2a', '#2b2440'], PANTALON = '#33304a';
 
-export function ecureuil(c, joueur) {
-  const p = joueur.corps, t = torseDe(p) || joueur.torse, { poil, ombre } = joueur;
-  const cou = milieu(p.epauleG, p.epauleD), bassin = milieu(p.hancheG, p.hancheD), cote = joueur.numero ? 1 : -1;
-  const q = (dx, dy) => [bassin.x + dx * t * cote, bassin.y + dy * t];
-  forme(c, ombre, () => { // queue en panache
-    c.moveTo(...q(0, 0));
-    c.bezierCurveTo(...q(0.9, 0.45), ...q(1.5, -0.35), ...q(1.0, -1.15));
-    c.bezierCurveTo(...q(0.85, -1.5), ...q(0.45, -1.3), ...q(0.62, -1.0));
-    c.bezierCurveTo(...q(0.85, -0.55), ...q(0.5, -0.2), ...q(0, -0.35));
-  });
+// Tête par défaut des joueurs : dans les scores, au résultat et sur les bonshommes
+export const teteJoueur = (c, place, joueur, mimique) =>
+  frimousse(c, place, { peau: PEAU, cheveux: CHEVEUX[joueur.numero ?? 0], bandeau: joueur.couleur }, mimique);
+
+export function bonhomme(c, joueur) {
+  const p = joueur.corps, t = torseDe(p) || joueur.torse, { couleur, ombre, visage: v } = joueur;
   for (const m of ['jambeG', 'jambeD']) {
-    trait(c, ombre, t * 0.27, MEMBRES[m].map(n => p[n]));
-    const pied = p[MEMBRES[m][2]];
-    ovale(c, ombre, pied.x + (m === 'jambeG' ? -1 : 1) * t * 0.07, pied.y + t * 0.05, t * 0.2, t * 0.11);
+    trait(c, PANTALON, t * 0.27, MEMBRES[m].map(n => p[n]));
+    const pied = p[MEMBRES[m][2]], s = m === 'jambeG' ? -1 : 1;
+    ovale(c, '#fff', pied.x + s * t * 0.08, pied.y + t * 0.07, t * 0.21, t * 0.11);
+    ovale(c, couleur, pied.x + s * t * 0.02, pied.y + t * 0.03, t * 0.11, t * 0.07);
   }
-  trait(c, poil, t * 0.62, [milieu(cou, milieu(cou, bassin)), bassin]);
-  trait(c, '#fff3dc', t * 0.36, [milieu(cou, bassin), milieu(bassin, milieu(cou, bassin))]);
-  trait(c, poil, t * 0.3, [p.epauleG, p.epauleD]);
+  const cou = milieu(p.epauleG, p.epauleD), bassin = milieu(p.hancheG, p.hancheD);
+  trait(c, PEAU, t * 0.24, [cou, p.nez]);
+  // Maillot : un trapèze aux coins ronds
+  const coins = [p.epauleG, p.epauleD, p.hancheD, p.hancheG];
+  forme(c, couleur, () => { coins.forEach(q => c.lineTo(q.x, q.y)); c.closePath(); });
+  trait(c, couleur, t * 0.24, [...coins, p.epauleG]);
+  c.save();
+  c.translate((cou.x + bassin.x) / 2, (cou.y + bassin.y) / 2);
+  c.rotate(Math.atan2(cou.x - bassin.x, bassin.y - cou.y));
+  texte(c, joueur.numero + 1, 0, t * 0.03, t * 0.5, { contour: null, couleur: '#fff' });
+  c.restore();
   for (const m of ['brasG', 'brasD']) {
-    const main = p[m === 'brasG' ? 'mainG' : 'mainD'];
-    trait(c, poil, t * 0.2, [...MEMBRES[m].slice(0, 2).map(n => p[n]), main]);
-    ovale(c, ombre, main.x, main.y, t * 0.12);
+    const [e, k] = MEMBRES[m].map(n => p[n]), main = p[m === 'brasG' ? 'mainG' : 'mainD'];
+    trait(c, PEAU, t * 0.15, [k, main]);
+    trait(c, ombre, t * 0.2, [e, { x: e.x + (k.x - e.x) * 0.8, y: e.y + (k.y - e.y) * 0.8 }]);
+    ovale(c, PEAU, main.x, main.y, t * 0.105);
   }
-  const v = joueur.visage;
-  tete(c, v ?? { x: p.nez.x, y: p.nez.y - t * 0.13, taille: t * 0.31 }, joueur, v ? mimiqueDe(v) : {});
+  teteJoueur(c, v ?? { x: p.nez.x, y: p.nez.y - t * 0.13, taille: t * 0.31 }, joueur, v ? mimiqueDe(v) : {});
 }
 
 export function silhouette(c, p, couleur, grossir = 1) {
@@ -61,9 +68,17 @@ export function guide(c, p, os, epaisseur) {
   c.globalAlpha = 1;
 }
 
-export function patte(c, main, joueur, r) {
-  ovale(c, joueur.ombre, main.x, main.y, r * 1.08);
-  ovale(c, joueur.poil, main.x, main.y, r * 0.94);
-  ovale(c, '#f3c9a5', main.x, main.y + r * 0.22, r * 0.42, r * 0.34);
-  for (const s of [-1, 0, 1]) ovale(c, '#f3c9a5', main.x + s * r * 0.42, main.y - r * (0.36 + (s ? 0 : 0.12)), r * 0.17);
+// Gant de dessin animé posé sur la main du joueur
+export function gant(c, main, joueur, r) {
+  const doigts = [[-0.62, -0.62, 0.36], [-0.16, -0.92, 0.38], [0.34, -0.84, 0.37], [0.86, -0.1, 0.33]];
+  for (const [bord, couleur] of [[r * 0.16, joueur.couleur], [0, '#fff']]) {
+    for (const [dx, dy, d] of doigts) ovale(c, couleur, main.x + dx * r, main.y + dy * r, d * r + bord);
+    ovale(c, couleur, main.x, main.y, r * 0.8 + bord);
+  }
+  manchette(c, main, joueur, r);
+}
+
+function manchette(c, main, { couleur, ombre }, r) {
+  trait(c, couleur, r * 0.42, [{ x: main.x - r * 0.42, y: main.y + r * 0.86 }, { x: main.x + r * 0.42, y: main.y + r * 0.86 }]);
+  trait(c, ombre, r * 0.08, [{ x: main.x - r * 0.5, y: main.y + r * 0.72 }, { x: main.x + r * 0.5, y: main.y + r * 0.72 }]);
 }

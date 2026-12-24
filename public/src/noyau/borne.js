@@ -1,8 +1,7 @@
 // Chef d'orchestre : quel écran est affiché, qui fournit les joueurs, dans quel ordre on dessine.
 import { CADRAGES } from '../jeux/index.js';
 import { reglages } from '../reglages.js';
-import { clairiere } from '../dessin/decor.js';
-import { ecureuil } from '../dessin/pantin.js';
+import { bonhomme } from '../dessin/pantin.js';
 import { EcranJeu } from '../ecrans/jeu.js';
 import { EcranMenu } from '../ecrans/menu.js';
 import { EcranPlacement } from '../ecrans/placement.js';
@@ -108,8 +107,8 @@ export class Borne {
   dessiner(t) {
     const c = this.scene.preparer(), { L, H } = this.scene;
     if (this.source === 'camera' && this.vision.utilisable) this.vision.dessiner(c);
-    else clairiere(c, L, H);
-    if (this.source !== 'camera') for (const j of this.equipe.presents(t)) if (j.corps) ecureuil(c, j);
+    else this.jeu.theme.decor(c, L, H);
+    if (this.source !== 'camera') for (const j of this.equipe.presents(t)) if (j.corps) bonhomme(c, j);
     this.ecran.dessiner(c, t);
     return c;
   }

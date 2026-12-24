@@ -1,5 +1,5 @@
 import { CADRAGES } from '../jeux/index.js';
-import { AMBRE, CREME, VERT, boite, texte, trait } from '../dessin/outils.js';
+import { CREME, VERT, boite, texte, trait, voiler } from '../dessin/outils.js';
 import { silhouette } from '../dessin/pantin.js';
 import { Apercu } from '../noyau/apercu.js';
 import { REPOS, construire } from '../noyau/squelette.js';
@@ -68,21 +68,21 @@ export class EcranPlacement {
   cliquer() { this.commander('valider'); }
 
   dessiner(c, t) {
-    const { L, H } = this.borne.scene, { torse, nez } = this.cadrage, sol = nez + (0.46 + 1 + 1.62) * torse;
+    const { L, H } = this.borne.scene, { encre, accent } = this.jeu.theme, { torse, nez } = this.cadrage, sol = nez + (0.46 + 1 + 1.62) * torse;
     // Voile percé à la forme des joueurs attendus
     const { calque } = this, k = calque.getContext('2d');
     calque.width = L; calque.height = H;
-    voile(k, L, H, 0.66);
+    voile(k, L, H, 0.66, encre);
     const formes = Array.from({ length: this.nombre }, (_, i) => construire(POSE, { x: this.#centre(i), sol, torse }));
     formes.forEach((p, i) => silhouette(k, p, this.avis[i]?.bon ? VERT : CREME, 1.62));
     k.globalCompositeOperation = 'destination-out';
     formes.forEach(p => silhouette(k, p, '#000', 1.5));
     c.drawImage(calque, 0, 0);
 
-    boite(c, 'rgba(23,48,31,.92)', 0, 0, L, 128);
+    boite(c, voiler(encre, 0.95), 0, 0, L, 128);
     texte(c, this.jeu.nom, 44, 46, 50, { align: 'left', contour: null, largeur: L * 0.5 });
     texte(c, this.jeu.regle, 44, 95, 30, { align: 'left', contour: null, graisse: 600, largeur: L - 88 });
-    texte(c, `Place-toi ${this.cadrage.ou}, à ${this.cadrage.metres}`, L - 44, 46, 32, { align: 'right', contour: null, couleur: AMBRE, largeur: L * 0.42 });
+    texte(c, `Place-toi ${this.cadrage.ou}, à ${this.cadrage.metres}`, L - 44, 46, 32, { align: 'right', contour: null, couleur: accent, largeur: L * 0.42 });
 
     const l = 380, h = l * 9 / 16, x = this.nombre === 1 ? 44 : L / 2 - l / 2, y = H - h - 40;
     c.save();
@@ -93,22 +93,22 @@ export class EcranPlacement {
     c.strokeStyle = CREME; c.lineWidth = 6;
     c.beginPath(); c.roundRect(x, y, l, h, 20); c.stroke();
 
-    if (!this.avis.length) texte(c, 'Viens te placer dans la silhouette', L / 2, H * 0.5 + Math.sin(t / 260) * 7, 56, { couleur: AMBRE });
-    this.avis.forEach((a, i) => this.#conseil(c, a, this.#centre(i), t));
-    if (this.nombre === 1 && this.avis.length) etiquette(c, 'À deux ? Il suffit d’entrer dans l’image', L - 300, H - 62, { taille: 27 });
+    if (!this.avis.length) texte(c, 'Viens te placer dans la silhouette', L / 2, H * 0.5 + Math.sin(t / 260) * 7, 56, { couleur: accent });
+    this.avis.forEach((a, i) => this.#conseil(c, a, this.#centre(i), t, this.jeu.theme));
+    if (this.nombre === 1 && this.avis.length) etiquette(c, 'À deux ? Il suffit d’entrer dans l’image', L - 300, H - 62, { taille: 27, fond: encre });
     if (this.tenu) boite(c, VERT, 0, 122, L * Math.min(1, this.tenu / TENIR[this.nombre]), 16);
   }
 
-  #conseil(c, { bon, mot, vers: sens }, x, t) {
+  #conseil(c, { bon, mot, vers: sens }, x, t, { encre, accent }) {
     const y = this.cadrage.nez + this.cadrage.torse * 0.75, elan = Math.sin(t / 170) * 16;
     if (!bon) {
       const pointe = { gauche: [-1, 0], droite: [1, 0], avant: [0, 1], arriere: [0, -1] }[sens], [dx, dy] = pointe;
       const o = { x: x + dx * elan, y: y - 118 + dy * elan };
       const fleche = (couleur, e) => trait(c, couleur, e, [{ x: o.x - dx * 52, y: o.y - dy * 52 }, { x: o.x + dx * 52, y: o.y + dy * 52 },
         { x: o.x + dx * 14 + dy * 36, y: o.y + dy * 14 + dx * 36 }, { x: o.x + dx * 52, y: o.y + dy * 52 }, { x: o.x + dx * 14 - dy * 36, y: o.y + dy * 14 - dx * 36 }]);
-      fleche('#17301f', 34);
-      fleche(AMBRE, 20);
+      fleche(encre, 34);
+      fleche(accent, 20);
     }
-    etiquette(c, mot, x, y, { taille: 42, couleur: bon ? VERT : CREME });
+    etiquette(c, mot, x, y, { taille: 42, fond: encre, couleur: bon ? VERT : CREME });
   }
 }

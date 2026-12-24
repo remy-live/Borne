@@ -1,6 +1,7 @@
 import { borner, melanger, vers } from '../noyau/maths.js';
-import { tete } from '../dessin/ecureuil.js';
-import { AMBRE, CREME, NUIT, VERT, anneau, boite, texte } from '../dessin/outils.js';
+import { frimousse } from '../dessin/visage.js';
+import { bd } from '../dessin/decor.js';
+import { AMBRE, CREME, VERT, anneau, boite, texte, voiler } from '../dessin/outils.js';
 
 const PAR_GRIMACE = 8, TENUE = 1; // secondes
 const JUSTE = 0.75;
@@ -8,7 +9,7 @@ const part = (valeur, plein) => borner((valeur ?? 0) / plein, 0, 1);
 const paire = (e, nom) => ((e[`${nom}Left`] ?? 0) + (e[`${nom}Right`] ?? 0)) / 2;
 
 // « note » : ressemblance de 0 à 1 d'après les expressions MediaPipe.
-// « modele » : ce que fait l'écureuil. « simule » : ce que font les robots.
+// « modele » : ce que fait l'émoji. « simule » : ce que font les robots.
 const GRIMACES = [
   { nom: 'La surprise', modele: { ouverture: 0.8, sourcils: 1 }, simule: { jawOpen: 0.7, browInnerUp: 0.8 },
     note: e => 0.65 * part(e.jawOpen, 0.45) + 0.35 * part(Math.max(e.browInnerUp ?? 0, paire(e, 'browOuterUp')), 0.4) },
@@ -50,7 +51,7 @@ class Regles {
       e.fini = true;
       const points = this.arrivees++ === 0 ? 3 : 1, { x, y, taille } = j.visage;
       partie.gagner(j, points, { x, y: y - taille * 1.9 });
-      partie.eclats.jeter(x, y - taille, [AMBRE, CREME, j.poil], { nombre: 22, force: 560, taille: 10 });
+      partie.eclats.jeter(x, y - taille, [AMBRE, CREME, j.couleur], { nombre: 22, force: 560, taille: 10 });
       partie.photo(j);
     }
     if ([...this.etats.values()].every(e => e.fini)) this.finiA ??= partie.temps;
@@ -58,31 +59,35 @@ class Regles {
   }
 
   dessiner(c) {
-    const { partie } = this, { L } = partie;
+    const { partie } = this, { L } = partie, { encre } = partie.jeu.theme;
     for (const [j, e] of this.etats) {
       if (!j.visageVisible(partie.t)) continue;
       const { x, y, taille } = j.visage, r = taille * 1.7, cy = y + taille * 0.25;
-      anneau(c, 'rgba(23,48,31,.6)', x, cy, r, 26);
+      anneau(c, voiler(encre, 0.55), x, cy, r, 26);
       anneau(c, e.fini ? VERT : e.note > JUSTE ? VERT : AMBRE, x, cy, r, 18, e.fini ? 1 : e.note);
       anneau(c, CREME, x, cy, r, 6, e.fini ? 0 : e.tenue / TENUE);
       if (e.fini) texte(c, 'Bravo !', x, cy + r + 44, 46, { couleur: VERT });
     }
-    const x = partie.solo ? L - 240 : L / 2, l = 320, y = 112, reste = 1 - (partie.temps - this.debut) / PAR_GRIMACE;
-    boite(c, NUIT, x - l / 2, y, l, 356, 30);
-    boite(c, 'rgba(255,248,231,.25)', x - l / 2 + 24, y + 18, l - 48, 8, 4);
-    boite(c, AMBRE, x - l / 2 + 24, y + 18, (l - 48) * Math.max(0, reste), 8, 4);
-    tete(c, { x, y: y + 172, taille: 60, angle: Math.sin(partie.temps * 3) * 0.05 }, { poil: '#e8a33d', ombre: '#b87418' }, this.grimace.modele);
-    texte(c, this.grimace.nom, x, y + 322, 34, { contour: null, largeur: l - 30 });
+    const x = partie.solo ? L - 240 : L / 2, l = 312, h = 348, y = 112, reste = 1 - (partie.temps - this.debut) / PAR_GRIMACE;
+    boite(c, encre, x - l / 2 + 10, y + 12, l, h, 26); // ombre franche, façon bande dessinée
+    boite(c, '#fff', x - l / 2, y, l, h, 26);
+    c.strokeStyle = encre; c.lineWidth = 8;
+    c.beginPath(); c.roundRect(x - l / 2, y, l, h, 26); c.stroke();
+    boite(c, '#e6e3ee', x - l / 2 + 26, y + 22, l - 52, 10, 5);
+    boite(c, '#f0453a', x - l / 2 + 26, y + 22, (l - 52) * Math.max(0, reste), 10, 5);
+    frimousse(c, { x, y: y + 142, taille: 78, angle: Math.sin(partie.temps * 3) * 0.05 }, { peau: '#ffd23f' }, this.grimace.modele);
+    texte(c, this.grimace.nom, x, y + 308, 36, { contour: null, couleur: encre, largeur: l - 30 });
   }
 }
 
 export default {
   id: 'grimaces',
   nom: 'Le duel de grimaces',
-  regle: 'Fais la même tête que l’écureuil et tiens-la. Le plus rapide gagne !',
+  regle: 'Fais la même tête que l’émoji et tiens-la. Le plus rapide gagne !',
   detection: 'visage',
   cadrage: 'visage',
   duree: 54,
+  theme: { encre: '#1d1a2b', accent: '#ffd400', teinte: '#f08a00', decor: bd },
   creer: partie => new Regles(partie),
   robot(m, j, partie) {
     const { grimace, debut } = partie.regles, k = borner((partie.temps - debut - 1.2 - j.numero * 0.9) / 0.7, 0, 1);

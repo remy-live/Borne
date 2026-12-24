@@ -1,37 +1,61 @@
-import { forme, ovale } from './outils.js';
+// Les univers des jeux. Chaque décor remplit l'écran quand il n'y a pas d'image de caméra :
+// aperçus du menu et joueurs simulés. En vrai, c'est la vidéo des joueurs que l'on voit.
+import { etoile, forme, ovale, boite } from './outils.js';
 
-// Feuillage en haut de l'écran
-export function feuillage(c, L, profondeur = 1) {
+function ciel(c, L, H, ...couleurs) {
+  const g = c.createLinearGradient(0, 0, 0, H);
+  couleurs.forEach((couleur, i) => g.addColorStop(i / Math.max(1, couleurs.length - 1), couleur));
+  c.fillStyle = g;
+  c.fillRect(0, 0, L, H);
+}
+
+const colline = (c, L, H, couleur, y, h, largeur, phase) => forme(c, couleur, () => {
+  c.moveTo(0, H);
+  for (let x = 0; x <= L + 30; x += 30) c.lineTo(x, y + Math.sin(x / largeur + phase) * h);
+  c.lineTo(L + 30, H);
+});
+
+// Suite de nombres toujours la même : un décor ne doit pas bouger d'une image à l'autre
+const fixe = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+// --- Noisettes : la clairière ---
+
+export function feuillage(c, L) {
   const pas = 68;
   for (const [couleur, bas, decale] of [['#2f6b35', 45, 0], ['#4a8f3c', 18, 0.5]])
     for (let i = -1; i * pas < L + pas; i++)
-      ovale(c, couleur, (i + decale) * pas, (bas + 11 * Math.sin(i * 2.3)) * profondeur, pas * 0.72, pas * 0.6);
+      ovale(c, couleur, (i + decale) * pas, bas + 11 * Math.sin(i * 2.3), pas * 0.72, pas * 0.6);
 }
 
-// Décor de clairière quand il n'y a pas d'image de caméra : aperçus et joueurs simulés
 export function clairiere(c, L, H) {
-  const ciel = c.createLinearGradient(0, 0, 0, H * 0.75);
-  ciel.addColorStop(0, '#6fc3d8');
-  ciel.addColorStop(1, '#d9efc9');
-  c.fillStyle = ciel;
-  c.fillRect(0, 0, L, H);
+  ciel(c, L, H, '#6fc3d8', '#d9efc9', '#d9efc9');
   ovale(c, '#fff2b8', L * 0.8, H * 0.2, 62);
-  const colline = (couleur, y, h, phase) => forme(c, couleur, () => {
-    c.moveTo(0, H);
-    for (let x = 0; x <= L + 40; x += 40) c.lineTo(x, y + Math.sin(x / 260 + phase) * h);
-    c.lineTo(L + 40, H);
-  });
-  colline('#9fcf87', H * 0.6, 42, 0.6);
+  colline(c, L, H, '#9fcf87', H * 0.6, 42, 260, 0.6);
   for (let i = 0; i * 190 < L + 190; i++) { // sapins au loin
     const x = i * 190 + (i % 3) * 34, y = H * 0.66 + Math.sin(i * 3.1) * 16, h = 128 + (i % 4) * 26;
     for (let k = 0; k < 3; k++) forme(c, '#5fa36a', () => { c.moveTo(x - 56 + k * 12, y - k * h * 0.24); c.lineTo(x + 56 - k * 12, y - k * h * 0.24); c.lineTo(x, y - k * h * 0.24 - h * 0.5); });
   }
-  colline('#7cb866', H * 0.72, 26, 2.4);
-  colline('#5d9c4c', H * 0.86, 14, 4.4);
+  colline(c, L, H, '#7cb866', H * 0.72, 26, 260, 2.4);
+  colline(c, L, H, '#5d9c4c', H * 0.86, 14, 260, 4.4);
 }
 
-export function fanion(c, L, y, couleurs = ['#ffb52e', '#e2483d', '#6fc3d8', '#fff8e7']) {
-  c.strokeStyle = '#fff8e7';
+// --- Oiseau : coucher de soleil en papier découpé ---
+
+export function crepuscule(c, L, H) {
+  ciel(c, L, H, '#ff8a7a', '#ffb88a', '#ffe0a8');
+  for (const [r, a] of [[300, 0.25], [220, 0.35], [140, 1]]) { c.globalAlpha = a; ovale(c, '#fff0c2', L * 0.62, H * 0.56, r); }
+  c.globalAlpha = 1;
+  for (const [x, y, e] of [[0.12, 0.2, 1], [0.42, 0.12, 0.7], [0.86, 0.24, 1.15]])
+    for (const [dx, dy, r] of [[-60, 8, 34], [-20, -10, 46], [34, -2, 40], [74, 12, 28]]) ovale(c, '#fff1e0', L * x + dx * e, H * y + dy * e, r * e, r * e * 0.72);
+  colline(c, L, H, '#d9788f', H * 0.66, 46, 210, 0.4);
+  colline(c, L, H, '#a9568c', H * 0.76, 34, 170, 2.1);
+  colline(c, L, H, '#6d3f7d', H * 0.87, 22, 230, 4);
+}
+
+// --- Cadeaux : la fête ---
+
+export function fanion(c, L, y, couleurs = ['#ffc43d', '#f0453a', '#38c6d9', '#fffaf0', '#8b5cf6']) {
+  c.strokeStyle = '#fffaf0';
   c.lineWidth = 3;
   c.beginPath();
   c.moveTo(0, y);
@@ -41,5 +65,166 @@ export function fanion(c, L, y, couleurs = ['#ffb52e', '#e2483d', '#6fc3d8', '#f
   for (let i = 0; i < n; i++) {
     const k = (i + 0.5) / n, x = k * L, h = y + 4 * k * (1 - k) * 30;
     forme(c, couleurs[i % couleurs.length], () => { c.moveTo(x - 19, h); c.lineTo(x + 19, h); c.lineTo(x, h + 38); });
+  }
+}
+
+export function fete(c, L, H) {
+  ciel(c, L, H, '#ff7eb6', '#ff9ec9');
+  c.save();
+  c.translate(L / 2, H * 0.52);
+  for (let i = 0; i < 18; i += 2) forme(c, '#ff8fc0', () => { const a = i / 18 * Math.PI * 2, b = (i + 1) / 18 * Math.PI * 2, r = L; c.moveTo(0, 0); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); c.lineTo(Math.cos(b) * r, Math.sin(b) * r); });
+  c.restore();
+  for (let i = 0; i < 60; i++) boite(c, ['#ffe27a', '#fffaf0', '#8b5cf6', '#38c6d9'][i % 4], fixe(i) * L, fixe(i + 99) * H * 0.8, 16, 9, 4);
+  for (const [x, y, couleur] of [[0.05, 0.42, '#8b5cf6'], [0.1, 0.3, '#ffc43d'], [0.95, 0.4, '#38c6d9'], [0.9, 0.28, '#f0453a']]) { // ballons
+    c.strokeStyle = '#fffaf0'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(L * x, H * y + 60); c.quadraticCurveTo(L * x + 26, H * y + 170, L * x - 6, H * y + 300); c.stroke();
+    ovale(c, couleur, L * x, H * y, 50, 62);
+    ovale(c, 'rgba(255,255,255,.45)', L * x - 17, H * y - 22, 11, 17, 0.4);
+  }
+  c.fillStyle = '#d94f93';
+  c.fillRect(0, H * 0.88, L, H * 0.12);
+}
+
+// --- Haies : le stade ---
+
+export function stade(c, L, H) {
+  ciel(c, L, H, '#4aa8ff', '#bfe3ff', '#bfe3ff');
+  boite(c, '#3d4a7a', 0, H * 0.24, L, H * 0.3);
+  for (let r = 0; r < 8; r++) for (let i = 0; i * 34 < L; i++) // le public
+    ovale(c, ['#ffd23f', '#f0453a', '#fffaf0', '#2b7fff', '#7ed957', '#ff9ec9'][Math.floor(fixe(r * 71 + i) * 6)], i * 34 + (r % 2) * 17, H * 0.27 + r * 31, 11);
+  boite(c, '#fffaf0', 0, H * 0.52, L, 40);
+  for (let i = 0; i * 330 < L; i++) boite(c, ['#f0453a', '#2b7fff', '#ffc43d'][i % 3], i * 330 + 20, H * 0.52 + 6, 290, 28, 6);
+  c.fillStyle = '#5bb85a';
+  c.fillRect(0, H * 0.52 + 40, L, H);
+}
+
+// --- Grimaces : la bande dessinée ---
+
+export function bd(c, L, H) {
+  c.fillStyle = '#ffd400';
+  c.fillRect(0, 0, L, H);
+  c.save();
+  c.translate(L / 2, H * 0.45);
+  for (let i = 0; i < 28; i += 2) forme(c, '#ff9d00', () => { const a = i / 28 * Math.PI * 2, b = (i + 1) / 28 * Math.PI * 2; c.moveTo(0, 0); c.lineTo(Math.cos(a) * L, Math.sin(a) * L); c.lineTo(Math.cos(b) * L, Math.sin(b) * L); });
+  c.restore();
+  for (let y = 0; y < 11; y++) for (let x = 0; x * 40 < L; x++) { // trame qui s'estompe vers le haut
+    const r = y * 1.35;
+    if (r > 1) ovale(c, '#f0453a', x * 40 + (y % 2) * 20, H * 0.55 + y * 38, r);
+  }
+}
+
+// --- Ping-pong : la salle d'arcade ---
+
+export function arcade(c, L, H) {
+  ciel(c, L, H, '#140a3a', '#2a1066', '#5a1a8a');
+  for (let i = 0; i < 70; i++) ovale(c, '#fff', fixe(i) * L, fixe(i + 50) * H * 0.55, 1 + fixe(i + 9) * 2.5);
+  const horizon = H * 0.62;
+  for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? '#ff4fa3' : '#ff7ac0'; c.beginPath(); c.arc(L / 2, horizon, 170 - i * 9, Math.PI, 0); c.fill(); }
+  c.fillStyle = '#1c0b4a';
+  c.fillRect(0, horizon, L, H);
+  c.strokeStyle = '#ff4fd8'; c.lineWidth = 3;
+  c.beginPath();
+  for (let i = -14; i <= 14; i++) { c.moveTo(L / 2 + i * 60, horizon); c.lineTo(L / 2 + i * 330, H); }
+  for (let k = 0; k < 8; k++) { const y = horizon + (H - horizon) * (k / 7) ** 1.9; c.moveTo(0, y); c.lineTo(L, y); }
+  c.stroke();
+}
+
+// --- Mur : le plateau de télévision ---
+
+export function plateau(c, L, H) {
+  ciel(c, L, H, '#0f6e8c', '#17a2b8');
+  for (let i = 0; i * 74 < L; i++) boite(c, i % 2 ? 'rgba(255,255,255,.07)' : 'rgba(0,30,60,.12)', i * 74, 0, 74, H * 0.78); // rideau
+  for (let i = 0; i * 46 < L; i++) { ovale(c, '#fff3b0', i * 46 + 23, 26, 12); ovale(c, '#ffc43d', i * 46 + 23, 26, 7); }
+  for (const x of [0.2, 0.5, 0.8]) forme(c, 'rgba(255,250,220,.13)', () => { c.moveTo(L * x, 0); c.lineTo(L * x - 230, H); c.lineTo(L * x + 230, H); });
+  c.fillStyle = '#0b3f57';
+  c.fillRect(0, H * 0.78, L, H);
+  for (let i = 0; i * 200 < L; i++) etoile(c, 'rgba(255,196,61,.5)', i * 200 + 100, H * 0.9, 34);
+}
+
+// --- Disco : la boîte de nuit ---
+
+export function club(c, L, H) {
+  ciel(c, L, H, '#1a0b3d', '#3a1470');
+  const y0 = H * 0.66, n = 12;
+  for (let r = 0; r < 5; r++) for (let i = 0; i < n; i++) { // piste lumineuse en perspective
+    const a = y0 + (H - y0) * (r / 5) ** 1.5, b = y0 + (H - y0) * ((r + 1) / 5) ** 1.5;
+    const bord = (y, k) => L / 2 + (k / n - 0.5) * L * (1 + (y - y0) / (H - y0) * 0.9);
+    forme(c, ['#ff5fa2', '#4fd1ff', '#ffd23f', '#8b5cf6', '#2a0f5c', '#2a0f5c'][Math.floor(fixe(r * 13 + i * 7) * 6)], () => { c.moveTo(bord(a, i) + 2, a + 2); c.lineTo(bord(a, i + 1) - 2, a + 2); c.lineTo(bord(b, i + 1) - 2, b - 2); c.lineTo(bord(b, i) + 2, b - 2); });
+  }
+  for (const s of [0, 1]) { // enceintes
+    const x = s ? L - 150 : 20;
+    boite(c, '#120828', x, H * 0.38, 130, 270, 14);
+    for (const [y, r] of [[0.46, 34], [0.58, 50]]) { ovale(c, '#3a1470', x + 65, H * y, r); ovale(c, '#1a0b3d', x + 65, H * y, r * 0.45); }
+  }
+}
+
+// --- Soleil : la plage ---
+
+export function plage(c, L, H) {
+  ciel(c, L, H, '#35b6e6', '#a8e6f5', '#a8e6f5');
+  c.fillStyle = '#1e95c9';
+  c.fillRect(0, H * 0.52, L, H * 0.2);
+  for (let i = 0; i < 26; i++) boite(c, 'rgba(255,255,255,.55)', fixe(i) * L, H * (0.54 + fixe(i + 40) * 0.15), 70, 6, 3);
+  colline(c, L, H, '#ffe6a8', H * 0.7, 9, 120, 1);
+  for (const [x, couleur] of [[0.07, '#f0453a'], [0.93, '#2b7fff']]) { // parasols
+    boite(c, '#fffaf0', L * x - 5, H * 0.52, 10, 210, 4);
+    for (let i = 0; i < 6; i++) forme(c, i % 2 ? '#fffaf0' : couleur, () => { c.moveTo(L * x, H * 0.45); c.arc(L * x, H * 0.56, 118, Math.PI * (1 + i / 6), Math.PI * (1 + (i + 1) / 6)); });
+  }
+}
+
+// --- Pièce montée : la réception ---
+
+export function guirlande(c, L, t = 0) {
+  for (const [y, creux, phase] of [[4, 92, 0], [0, 52, 1]]) {
+    const n = Math.ceil(L / 460);
+    c.strokeStyle = '#5b3a4a'; c.lineWidth = 3;
+    for (let k = 0; k < n; k++) {
+      const x0 = L * k / n, x1 = L * (k + 1) / n;
+      c.beginPath(); c.moveTo(x0, y); c.quadraticCurveTo((x0 + x1) / 2, y + creux * 2, x1, y); c.stroke();
+      for (let i = 1; i < 8; i++) {
+        const q = i / 8, x = x0 + (x1 - x0) * q, h = y + 4 * q * (1 - q) * creux + 9;
+        c.globalAlpha = 0.28; ovale(c, '#ffd98a', x, h, 20);
+        c.globalAlpha = 0.75 + 0.25 * Math.sin(t * 3 + i * 1.9 + k + phase); ovale(c, '#fff3c4', x, h, 9);
+        c.globalAlpha = 1;
+      }
+    }
+  }
+}
+
+export function reception(c, L, H) {
+  ciel(c, L, H, '#f6cfd6', '#fdeee6');
+  for (let i = 0; i * 230 < L; i++) { // boiseries
+    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 6;
+    c.beginPath(); c.roundRect(i * 230 + 24, H * 0.2, 182, H * 0.5, 14); c.stroke();
+  }
+  c.fillStyle = '#e9b8a0';
+  c.fillRect(0, H * 0.82, L, H);
+  for (const x of [0.05, 0.95]) { // bouquets
+    boite(c, '#fffaf0', L * x - 34, H * 0.62, 68, 180, 14);
+    for (const [dx, dy, r] of [[-46, -8, 32], [44, -4, 32], [0, -34, 38], [-26, -52, 28], [30, -54, 28], [0, 6, 30]]) {
+      ovale(c, '#7fb08a', L * x + dx * 1.18, H * 0.62 + dy + 8, r * 0.8);
+      ovale(c, dx > 0 ? '#f08aa0' : '#fff', L * x + dx, H * 0.62 + dy, r);
+      ovale(c, dx > 0 ? '#d9607c' : '#f3dfe0', L * x + dx, H * 0.62 + dy, r * 0.42);
+    }
+  }
+}
+
+// --- Yoga : l'aube au bord du lac ---
+
+export function aube(c, L, H) {
+  ciel(c, L, H, '#8fd6cf', '#d4efe0', '#ffe3cf');
+  ovale(c, '#ffb59a', L / 2, H * 0.5, 190);
+  colline(c, L, H, '#8cc4bd', H * 0.56, 50, 190, 1.2);
+  colline(c, L, H, '#5fa3a0', H * 0.64, 26, 150, 3.4);
+  c.fillStyle = '#bfe3dc';
+  c.fillRect(0, H * 0.7, L, H * 0.3);
+  for (let i = 0; i < 9; i++) boite(c, 'rgba(255,181,154,.6)', L / 2 - 170 + i * 14, H * 0.72 + i * 13, 340 - i * 28, 6, 3);
+  c.fillStyle = '#e8c79c';
+  c.fillRect(0, H * 0.86, L, H); // ponton
+  for (let i = 0; i * 120 < L; i++) boite(c, 'rgba(120,80,50,.25)', i * 120, H * 0.86, 4, H);
+  for (const s of [0, 1]) for (let k = 0; k < 3; k++) { // bambous
+    const x = s ? L - 30 - k * 44 : 30 + k * 44;
+    for (let i = 0; i < 9; i++) boite(c, k % 2 ? '#4f9a6b' : '#6bb582', x - 9, i * 92 - 20 - k * 30, 18, 86, 7);
+    for (let i = 0; i < 4; i++) ovale(c, '#3f8a5c', x + (s ? -1 : 1) * 34, 110 + i * 150 + k * 36, 34, 9, (s ? 1 : -1) * 0.5);
   }
 }

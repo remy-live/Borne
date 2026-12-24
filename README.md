@@ -18,7 +18,10 @@ Au premier lancement, la borne télécharge les modèles de détection (environ 
 Pour une soirée, `npm run kiosque` ouvre la borne en plein écran. Sur Mac, un double-clic sur `lancer.command` fait tout.
 Pour quitter le plein écran : Cmd + Q sur Mac, Alt + F4 sous Windows.
 
-Les images de la caméra ne quittent jamais l'ordinateur. Les photos vont dans `photos/`, un dossier par soirée. Git les ignore.
+Les images de la caméra ne quittent jamais l'ordinateur. MediaPipe essaie d'envoyer un journal d'utilisation à Google :
+le serveur de la borne interdit à la page tout échange avec l'extérieur, donc rien ne part.
+
+Les photos vont dans `photos/`, un dossier par soirée. Git les ignore.
 
 ## Commander
 
@@ -40,13 +43,13 @@ Des boutons d'arcade USB se comportent comme un clavier : il suffit de leur donn
 | L'oiseau en squat | corps | S'accroupir pour descendre, se relever pour monter |
 | La pluie de cadeaux | corps | Attraper avec les mains, esquiver les tartes |
 | La course de haies | corps | Sauter ou se baisser |
-| Le duel de grimaces | visage | Faire la même tête que l'écureuil |
-| Le ping-pong du hérisson | corps | La main guide la raquette ; seul, on joue contre la borne |
+| Le duel de grimaces | visage | Faire la même tête que l'émoji |
+| Le ping-pong néon | corps | La main guide la raquette ; seul, on joue contre la borne |
 | Le mur qui arrive | corps | Prendre la forme du trou |
-| Disco casse-noisette | corps | Poser les mains sur les cercles, en rythme |
-| 1, 2, 3, soleil ! | corps | Courir sur place, se figer quand le hibou regarde |
+| La fièvre du disco | corps | Poser les mains sur les cercles, en rythme |
+| 1, 2, 3, soleil ! | corps | Courir sur place, se figer quand le soleil ouvre les yeux |
 | La pièce montée | corps | Garder le plateau droit |
-| Le yoga des écureuils | corps | Tenir la pose jusqu'à la photo |
+| Le yoga de l'aube | corps | Tenir la pose jusqu'à la photo |
 
 ## Debug
 
@@ -58,6 +61,9 @@ choix de la caméra, titre de la soirée. On peut y jouer sans caméra, à la so
 Créer un fichier dans `public/src/jeux/`, puis l'ajouter à la liste de `public/src/jeux/index.js`.
 Le contrat est décrit en haut de `public/src/noyau/partie.js`. La fonction `robot` fait jouer une marionnette :
 elle sert à l'aperçu du menu et aux tests, donc un nouveau jeu a les deux d'office.
+
+Chaque jeu a son univers : ses couleurs et son décor sont dans son `theme`, et le menu prend sa couleur.
+Les décors sont dans `public/src/dessin/decor.js`.
 
 ## Ajouter une pose
 
@@ -81,7 +87,7 @@ poses/              poses du yoga et du mur
 public/src/noyau/   caméra, joueurs, gestes, squelette, son, photos
 public/src/ecrans/  menu, placement, partie, résultat
 public/src/jeux/    un fichier par jeu
-public/src/dessin/  écureuils, décors, outils
+public/src/dessin/  personnages, visages, décors, outils
 tests/              parties jouées par des robots, navigation par gestes
 ```
 

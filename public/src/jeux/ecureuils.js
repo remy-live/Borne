@@ -1,7 +1,8 @@
 import { reglages } from '../reglages.js';
 import { borner, hasard, mix } from '../noyau/maths.js';
-import { masque, mimiqueDe } from '../dessin/ecureuil.js';
-import { feuillage } from '../dessin/decor.js';
+import { PELAGES, masque, tete } from '../dessin/ecureuil.js';
+import { mimiqueDe } from '../dessin/visage.js';
+import { clairiere, feuillage } from '../dessin/decor.js';
 import { forme, ovale } from '../dessin/outils.js';
 
 const CHUTE = [235, 430];        // vitesse au début et à la fin de la partie
@@ -26,6 +27,13 @@ function boucheDe({ visage: v }) {
   return { x: v.x + (v.bx * cos - v.by * sin) * v.taille, y: v.y + (v.bx * sin + v.by * cos) * v.taille, r: v.taille * 0.55 };
 }
 
+// Les têtes sont grosses : à deux, on laisse un large vide au milieu pour ne pas se cogner
+function zone(partie, joueur) {
+  const [g, d] = partie.couloir(joueur);
+  if (partie.solo) return [g, d];
+  return joueur === partie.joueurs[0] ? [g, partie.L * 0.36] : [partie.L * 0.64, d];
+}
+
 class Regles {
   constructor(partie) {
     this.partie = partie;
@@ -38,7 +46,7 @@ class Regles {
   avancer(dt) {
     const { partie, noisettes } = this, { temps, progression: p, H } = partie;
     if (temps >= this.prochaine && partie.reste > 2) {
-      const [g, d] = partie.couloir(partie.joueurs[this.tour++ % partie.joueurs.length]); // chacun son tour
+      const [g, d] = zone(partie, partie.joueurs[this.tour++ % partie.joueurs.length]); // chacun son tour
       noisettes.push({ x: hasard(g + 40, d - 40), y: -40, a: hasard(0, 6), tourne: hasard(-2, 2), dans: new Map() });
       this.prochaine = temps + mix(...INTERVALLE, p) * (partie.solo ? 1.3 : 1);
     }
@@ -85,11 +93,14 @@ export default {
   detection: 'visage',
   cadrage: 'visage',
   duree: 60,
+  theme: { encre: '#17301f', accent: '#ffb52e', teinte: '#2f7a45', decor: clairiere },
+  equipes: PELAGES,
+  tete,
   creer: partie => new Regles(partie),
   robot(m, j, partie) {
     m.bouche = 0;
     if (!j.visage) return;
-    const b = boucheDe(j), [g, d] = partie.couloir(j);
+    const b = boucheDe(j), [g, d] = zone(partie, j);
     const n = partie.regles.noisettes.filter(q => q.x > g && q.x < d && q.y < b.y + b.r * 0.3).sort((u, v) => v.y - u.y)[0];
     if (!n) return;
     m.xVoulu = n.x;

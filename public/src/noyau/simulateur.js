@@ -51,7 +51,7 @@ export class Marionnette {
     return {
       oeilG: p(-0.5, -0.42), oeilD: p(0.5, -0.42), front: p(0, -1.35),
       levreH: p(0, 0.42), levreB: { x, y: y + 0.42 * u + o }, menton: { x, y: y + 0.98 * u + o },
-      expressions: { jawOpen: this.bouche, ...this.expressions }
+      expressions: { jawOpen: this.bouche, mouthSmileLeft: 0.5, mouthSmileRight: 0.5, ...this.expressions }
     };
   }
 

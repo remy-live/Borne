@@ -1,9 +1,9 @@
-import { auHasard, distance, hasard, mix } from '../noyau/maths.js';
+import { auHasard, borner, distance, hasard, mix } from '../noyau/maths.js';
 import { boite, etoile, forme, ovale } from '../dessin/outils.js';
-import { fanion } from '../dessin/decor.js';
-import { patte } from '../dessin/pantin.js';
+import { fanion, fete } from '../dessin/decor.js';
+import { gant } from '../dessin/pantin.js';
 
-const CHUTE = [240, 430], INTERVALLE = [0.95, 0.5];
+const CHUTE = [240, 430], INTERVALLE = [1.05, 0.55]; // secondes entre deux objets, pour chaque joueur
 const PAPIERS = [['#e2483d', '#ffd23f'], ['#3a7bd5', '#fff8e7'], ['#7b4fc9', '#ffb3d1'], ['#2f9e6e', '#fff8e7']];
 
 function cadeau(c, { x, y, a, papier: [fond, ruban] }) {
@@ -43,19 +43,20 @@ class Regles {
     this.partie = partie;
     this.objets = [];
     this.prochain = 0;
-    this.tour = 0;
     this.entartes = new Map(partie.joueurs.map(j => [j, 0]));
   }
 
   avancer(dt) {
     const { partie } = this, { temps, progression: p } = partie;
     if (temps >= this.prochain && partie.reste > 1.5) {
-      const [g, d] = partie.couloir(partie.joueurs[this.tour++ % partie.joueurs.length]), tirage = Math.random();
-      this.objets.push({
-        genre: tirage < 0.24 ? 'tarte' : tirage < 0.34 ? 'etoile' : 'cadeau', papier: auHasard(PAPIERS),
-        x: hasard(g, d), y: -60, a: hasard(0, 6), vite: hasard(0.85, 1.2)
-      });
-      this.prochain = temps + mix(...INTERVALLE, p) * (partie.solo ? 1.25 : 1);
+      for (const j of partie.joueurs) {
+        const [g, d] = partie.couloir(j), tirage = Math.random();
+        this.objets.push({
+          genre: tirage < 0.22 ? 'tarte' : tirage < 0.32 ? 'etoile' : 'cadeau', papier: auHasard(PAPIERS),
+          x: hasard(g, d), y: hasard(-150, -60), a: hasard(0, 6), vite: hasard(0.8, 1.15)
+        });
+      }
+      this.prochain = temps + mix(...INTERVALLE, p) * (partie.solo ? 0.8 : 1);
     }
     for (const o of this.objets) { o.y += mix(...CHUTE, p) * o.vite * (o.genre === 'etoile' ? 1.35 : 1) * dt; o.a += dt * 2.4; }
     for (const j of partie.joueurs) {
@@ -86,7 +87,7 @@ class Regles {
     const { partie } = this;
     for (const j of partie.joueurs) {
       if (!j.corps) continue;
-      for (const m of j.mains) if (m.v > 0.3) patte(c, m, j, j.torse * 0.17);
+      for (const m of j.mains) if (m.v > 0.3) gant(c, m, j, j.torse * 0.15);
       const vie = this.entartes.get(j);
       if (vie) eclaboussure(c, j.corps.nez, j.torse * 0.34, vie);
     }
@@ -106,6 +107,7 @@ export default {
   detection: 'corps',
   cadrage: 'buste',
   duree: 60,
+  theme: { encre: '#5a1846', accent: '#ffe27a', teinte: '#e0488f', decor: fete },
   creer: partie => new Regles(partie),
   robot(m, j, partie) {
     if (!j.corps) return;
@@ -116,6 +118,7 @@ export default {
     m.cibleG = m.cibleD = null;
     if (danger && !j.numero) m.xVoulu = j.corps.nez.x + (danger.x > j.corps.nez.x ? -1 : 1) * j.torse * 0.8;
     else if (bon) m.xVoulu = bon.x - Math.sign(bon.x - partie.centre(j)) * j.torse * 0.7;
+    m.xVoulu = borner(m.xVoulu, g, d);
     if (bon && bon.y > j.corps.nez.y - j.torse * 1.1) m[bon.x < j.epaules.x ? 'cibleG' : 'cibleD'] = { x: bon.x, y: bon.y + 26 };
   }
 };

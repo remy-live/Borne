@@ -2,12 +2,13 @@ import { melanger, mix, vers } from '../noyau/maths.js';
 import { noterPose, posesPour } from '../noyau/poses.js';
 import { construire, miroir } from '../noyau/squelette.js';
 import { guide, silhouette } from '../dessin/pantin.js';
-import { NUIT, boite, texte } from '../dessin/outils.js';
+import { plateau } from '../dessin/decor.js';
+import { boite, etoile, ovale, texte } from '../dessin/outils.js';
 
 const APPROCHE = [5.2, 3.4]; // secondes pour que le mur arrive, au début et à la fin
 const APRES = 1.5;           // secondes entre l'impact et le mur suivant
 const JUSTE = 0.7;
-const COULEURS = ['#c8553d', '#7b4fc9', '#2f8f9e', '#d08a1d'];
+const COULEURS = ['#f0453a', '#8b5cf6', '#ff8a1f', '#e0488f'];
 
 class Regles {
   constructor(partie) {
@@ -74,8 +75,15 @@ class Regles {
     const c = calque.getContext('2d');
     c.fillStyle = this.couleur;
     c.fillRect(0, 0, L, H);
-    c.fillStyle = 'rgba(255,248,231,.16)';
-    for (let r = 0; r * 75 < H; r++) for (let x = r % 2 ? -75 : 0; x < L; x += 150) { c.beginPath(); c.roundRect(x + 5, r * 75 + 5, 140, 65, 10); c.fill(); }
+    const clair = 'rgba(255,255,255,.2)', motif = this.numero % 3; // briques, pois ou étoiles
+    for (let r = 0; r * 75 < H; r++) for (let x = r % 2 ? -75 : 0; x < L + 75; x += 150) {
+      if (motif === 0) boite(c, clair, x + 5, r * 75 + 5, 140, 65, 12);
+      else if (motif === 1) ovale(c, clair, x + 75, r * 75 + 38, 27);
+      else etoile(c, clair, x + 75, r * 75 + 38, 34);
+    }
+    c.strokeStyle = '#fffaf0';
+    c.lineWidth = 16;
+    c.strokeRect(8, 8, L - 16, H - 16);
     for (const e of this.etats.values()) if (e.trou) {
       const p = construire(this.pose, e.trou);
       silhouette(c, p, '#fff8e7', 2.15);
@@ -100,7 +108,7 @@ class Regles {
     c.restore();
     if (this.impact !== null) return;
     for (const [j, q] of this.etats) if (j.corps && q.note) guide(c, j.corps, q.note.os, j.torse * 0.06);
-    boite(c, NUIT, L / 2 - 170, 92, 340, 54, 27);
+    boite(c, partie.jeu.theme.encre, L / 2 - 170, 92, 340, 54, 27);
     texte(c, this.pose.nom, L / 2, 121, 32, { contour: null, largeur: 300 });
   }
 }
@@ -112,6 +120,7 @@ export default {
   detection: 'corps',
   cadrage: 'pied',
   duree: 60,
+  theme: { encre: '#0b3f57', accent: '#ffc43d', teinte: '#0f7f99', decor: plateau },
   creer: partie => new Regles(partie),
   robot(m, j, partie) {
     const { pose, debut, duree, numero } = partie.regles, k = (partie.temps - debut) / duree;
