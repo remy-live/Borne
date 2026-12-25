@@ -2,14 +2,19 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<!-- La page ne parle qu'à son propre site. MediaPipe tente d'envoyer un journal d'utilisation à Google :
+     le navigateur le bloque, comme tout autre envoi vers l'extérieur. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>La borne</title>
+<title>La borne à jeux</title>
+<meta name="description" content="Des jeux à la caméra, seul ou à deux, pour les anniversaires et les mariages.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <video id="video" playsinline muted></video>
 <canvas id="scene"></canvas>
+<p id="tourner">Tourne ton téléphone pour jouer.</p>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

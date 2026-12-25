@@ -1,9 +1,0 @@
-{
-  "nom": "Le disco",
-  "jeux": ["mur"],
-  "torse": -6,
-  "brasG": [-52, 58],
-  "brasD": [138, 142],
-  "jambeG": [-12, -6],
-  "jambeD": [24, 16]
-}

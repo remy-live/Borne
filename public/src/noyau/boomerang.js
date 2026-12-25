@@ -1,6 +1,7 @@
 // Mini-vidéo : la dernière seconde avant un moment fort, jouée en va-et-vient.
 import { reglages } from '../reglages.js';
 import { POLICE } from '../dessin/outils.js';
+import { stockage } from './stockage.js';
 
 const IMAGES = 16, CADENCE = 1000 / 15; // ms entre deux images
 const APRES = 350;                      // ms gardés après la photo
@@ -73,9 +74,8 @@ export class Boomerang {
     camera.stop();
     await fini;
     try {
-      const r = await fetch(`/api/photos?jeu=${encodeURIComponent(jeu.id)}`, { method: 'POST', body: new Blob(morceaux, { type: format }) });
-      this.rangee = r.ok;
-    } catch { this.rangee = false; }
-    if (!this.rangee) console.warn('La mini-vidéo n’a pas pu être rangée');
+      await stockage.rangerPhoto(new Blob(morceaux, { type: format }), jeu);
+      this.rangee = true;
+    } catch (e) { this.rangee = false; console.warn('La mini-vidéo n’a pas pu être rangée :', e.message); }
   }
 }

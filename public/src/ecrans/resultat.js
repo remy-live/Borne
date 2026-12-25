@@ -3,6 +3,7 @@ import { medaillon } from '../dessin/pantin.js';
 import { reglages } from '../reglages.js';
 import { Gestes } from '../noyau/gestes.js';
 import { hasard } from '../noyau/maths.js';
+import { stockage } from '../noyau/stockage.js';
 import { IDENTITES } from '../noyau/joueurs.js';
 import { consigneBalayer, consigneLever, polaroid, voile } from './commun.js';
 
@@ -75,7 +76,17 @@ export class EcranResultat {
     else if (ordre === 'suivant' || ordre === 'precedent') this.borne.menu(ordre);
   }
 
-  cliquer({ x, y }) { if (y > 760) this.commander(x > this.borne.scene.L / 2 ? 'valider' : 'suivant'); }
+  cliquer({ x, y }) {
+    if (y > 760) this.commander(x > this.borne.scene.L / 2 ? 'valider' : 'suivant');
+    else if (y > 300 && stockage.enLigne) stockage.enregistrerPhotos().catch(e => console.warn('Photos :', e.message));
+  }
+
+  // En ligne, les photos ne sont que dans la page : c'est au joueur de les garder
+  get #sortDesPhotos() {
+    if (!stockage.enLigne) return 'Tes photos sont dans l’album de la soirée';
+    const n = stockage.photos.length;
+    return n ? `Clique ici pour garder ${n > 1 ? `tes ${n} photos` : 'ta photo'}` : 'Tes photos sont enregistrées';
+  }
 
   // Portrait d'un joueur. Le vainqueur porte la couronne et saute de joie.
   #portrait(c, j, x, y, r, t) {
@@ -105,8 +116,8 @@ export class EcranResultat {
         c.globalAlpha = 1;
       });
       const perdues = photos.some(p => p.rangee === false);
-      texte(c, perdues ? 'Certaines photos n’ont pas pu être rangées' : 'Tes photos sont dans l’album de la soirée', L / 2, 712, 30, { graisse: 600, couleur: perdues ? '#ff9c8f' : CREME });
-    } else this.#portrait(c, this.couronnes[0], L / 2, 500, 165, t);
+      texte(c, perdues ? 'Certaines photos n’ont pas pu être rangées' : this.#sortDesPhotos, L / 2, 712, 30, { graisse: 600, couleur: perdues ? '#ff9c8f' : CREME });
+    } else this.#portrait(c, this.couronnes[0], L / 2, 555, 140, t);
     this.eclats.dessiner(c);
     consigneBalayer(c, L / 2 - 262, 818, 'pour un autre jeu', t, theme);
     consigneLever(c, L / 2 + 262, 818, 'pour rejouer', t, theme, this.gestes.progression);

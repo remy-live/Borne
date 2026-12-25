@@ -1,40 +1,31 @@
 // Petit serveur local : sert la borne, range les photos et les poses.
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
-import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { preparerModeles } from './modeles.js';
 import { ouvrirChrome } from './navigateur.js';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT) || 4321;
 const PHOTOS = process.env.PHOTOS || path.join(RACINE, 'photos');
-const POSES = process.env.POSES || path.join(RACINE, 'poses');
-const CONTENU = path.join(RACINE, 'contenu');          // textes d'origine
-const PERSO = process.env.PERSO || path.join(CONTENU, 'perso'); // textes personnels, ignorés par git
+const PUBLIC = path.join(RACINE, 'public');
+const POSES = process.env.POSES || path.join(PUBLIC, 'poses.json');
+const CONTENU = path.join(PUBLIC, 'contenu');                             // textes d'origine
+const PERSO = process.env.PERSO || path.join(RACINE, 'contenu/perso');    // textes personnels, ignorés par git
 const MUSIQUE = process.env.MUSIQUE || path.join(RACINE, 'musique');
 const TAILLE_MAX = 40 * 1024 * 1024;
 
 const DOSSIERS = [ // le premier préfixe qui correspond gagne
-  ['/mediapipe/', path.join(RACINE, 'node_modules/@mediapipe/tasks-vision')],
-  ['/modeles/', path.join(RACINE, 'modeles')],
   ['/photos/', PHOTOS],
   ['/musique/', MUSIQUE],
-  ['/', path.join(RACINE, 'public')]
+  ['/', PUBLIC]
 ];
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.wasm': 'application/wasm',
   '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webm': 'video/webm'
 };
-
-// La page ne peut parler qu'à ce serveur. MediaPipe tente d'envoyer un journal d'utilisation
-// à Google : le navigateur le bloque, comme tout autre envoi vers l'extérieur.
-const SECURITE = [
-  "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "connect-src 'self'",
-  "img-src 'self' data: blob:", "media-src 'self' blob:", "object-src 'none'", "base-uri 'none'"
-].join('; ');
 
 const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
@@ -82,17 +73,12 @@ async function rangerPhoto(req, url) {
   return { fichier: `${jour}/${nom}` };
 }
 
-async function listerPoses() {
-  const fichiers = (await readdir(POSES)).filter(f => f.endsWith('.json')).sort();
-  return Promise.all(fichiers.map(async f => ({ id: f.slice(0, -5), ...JSON.parse(await readFile(path.join(POSES, f), 'utf8')) })));
-}
-
 async function rangerPose(req) {
-  const pose = JSON.parse(await lireCorps(req));
-  const id = slug(pose.nom);
+  const pose = JSON.parse(await lireCorps(req)), id = slug(pose.nom);
   if (!id) refuser(400, 'Il faut un nom');
-  await writeFile(path.join(POSES, `${id}.json`), JSON.stringify(pose, null, 2) + '\n');
-  return { id };
+  const poses = JSON.parse(await readFile(POSES, 'utf8')).filter(p => p.id !== id);
+  poses.push({ id, ...pose });
+  await writeFile(POSES, `[\n${poses.map(p => `  ${JSON.stringify(p)}`).join(',\n')}\n]\n`); // une pose par ligne
 }
 
 // Questions et blagues : la version personnelle si elle existe, sinon celle d'origine
@@ -122,7 +108,7 @@ async function servirFichier(req, res, chemin) {
   if (!info || !info.isFile()) return repondre(res, 404, { erreur: `${chemin} introuvable` });
   res.writeHead(200, {
     'content-type': TYPES[path.extname(fichier)] ?? 'application/octet-stream',
-    'content-length': info.size, 'cache-control': 'no-cache', 'content-security-policy': SECURITE
+    'content-length': info.size, 'cache-control': 'no-cache'
   });
   if (req.method === 'HEAD') return res.end();
   createReadStream(fichier).on('error', () => res.destroy()).pipe(res);
@@ -134,9 +120,9 @@ const serveur = http.createServer(async (req, res) => {
     const route = `${req.method} ${url.pathname}`;
     // Un site ouvert dans un autre onglet ne doit pas pouvoir écrire ici
     if (req.method === 'POST' && req.headers.origin !== url.origin) return repondre(res, 403, { erreur: 'Origine refusée' });
+    if (route === 'GET /api/') return repondre(res, 200, {}); // la page sait ainsi qu'un serveur range pour elle
     if (route === 'POST /api/photos') return repondre(res, 201, await rangerPhoto(req, url));
-    if (route === 'GET /api/poses') return repondre(res, 200, await listerPoses());
-    if (route === 'POST /api/poses') return repondre(res, 201, await rangerPose(req));
+    if (route === 'POST /api/poses') { await rangerPose(req); return repondre(res, 201, {}); }
     const [, textes] = url.pathname.match(/^\/api\/contenu\/(questions|blagues)$/) ?? [];
     if (textes && req.method === 'POST') { await rangerContenu(req, textes); return repondre(res, 201, {}); }
     if (textes && req.method === 'GET') {
@@ -150,13 +136,6 @@ const serveur = http.createServer(async (req, res) => {
     if (!res.headersSent) repondre(res, e.code >= 400 ? e.code : 500, { erreur: e.message });
   }
 });
-
-try {
-  await preparerModeles(path.join(RACINE, 'modeles'));
-} catch (e) {
-  console.error(`Les modèles de détection n'ont pas pu être téléchargés (${e.message}).`);
-  console.error('Il faut Internet au tout premier lancement. Ensuite, la borne marche sans.');
-}
 
 const kiosque = process.argv.includes('--kiosque'), ouvrir = kiosque || process.argv.includes('--ouvrir');
 const adresse = `http://localhost:${PORT}/`;

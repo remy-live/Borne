@@ -1,6 +1,7 @@
-// Prend l'image du jeu (sans les scores), ajoute un bandeau et la range sur la machine.
+// Prend l'image du jeu (sans les scores), ajoute un bandeau et la range.
 import { reglages } from '../reglages.js';
 import { POLICE } from '../dessin/outils.js';
+import { stockage } from './stockage.js';
 
 const PAUSE = 2.5; // secondes entre deux photos
 
@@ -45,13 +46,9 @@ export class Photographe {
     c.fillText(`${jeu.nom}, ${new Date().toLocaleDateString('fr-FR')}`, image.width - bandeau * 0.5, canvas.height + bandeau * 0.54);
     const photo = { image, rangee: null };
     this.photos.push(photo);
-    image.toBlob(async blob => {
-      try {
-        const r = await fetch(`/api/photos?jeu=${encodeURIComponent(jeu.id)}`, { method: 'POST', body: blob });
-        photo.rangee = r.ok;
-      } catch { photo.rangee = false; }
-      if (!photo.rangee) console.warn('Une photo n’a pas pu être rangée');
-    }, 'image/jpeg', 0.9);
+    image.toBlob(blob => stockage.rangerPhoto(blob, jeu).then(
+      () => { photo.rangee = true; },
+      e => { photo.rangee = false; console.warn('Une photo n’a pas pu être rangée :', e.message); }), 'image/jpeg', 0.9);
     return true;
   }
 

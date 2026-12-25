@@ -4,6 +4,7 @@ import { reglages, regler } from './reglages.js';
 import { AMBRE, ovale, trait } from './dessin/outils.js';
 import { contenu, enregistrerContenu } from './noyau/contenu.js';
 import { enregistrerPose } from './noyau/poses.js';
+import { stockage } from './noyau/stockage.js';
 import { mesurerPose } from './noyau/squelette.js';
 
 const LIAISONS = [['epauleG', 'epauleD'], ['hancheG', 'hancheD'], ['epauleG', 'hancheG'], ['epauleD', 'hancheD'],
@@ -107,7 +108,7 @@ export class Debug {
     const jeu = () => JEUX.find(j => j.id === $('jeu').value);
     $('jeu').append(...JEUX.map(j => new Option(j.nom, j.id)));
     $('fermer').onclick = () => this.basculer(false);
-    $('source').onchange = $('simules').onchange = () => { borne.simuler($('source').value, Number($('simules').value)); if (borne.partie) borne.menu(); };
+    $('source').onchange = $('simules').onchange = () => this.simuler($('source').value, Number($('simules').value));
     $('squelette').onchange = e => { this.squelette = e.target.checked; };
     $('lancer').onclick = () => { if (!borne.lancerDirect(jeu())) this.#ecrire('Personne devant la caméra : choisis « Souris » ou « Robots ».'); };
     $('placer').onclick = () => borne.placer(jeu());
@@ -143,6 +144,16 @@ export class Debug {
     addEventListener('keydown', e => this.touches.add(e.code));
     addEventListener('keyup', e => this.touches.delete(e.code));
     addEventListener('blur', () => { this.touches.clear(); this.souris.appui = false; });
+  }
+
+  // Joue sans caméra : 'souris' ou 'robots' ; 'camera' y revient
+  simuler(source, nombre) {
+    const { borne } = this;
+    this.$('source').value = source;
+    this.$('simules').value = nombre;
+    borne.simuler(source, nombre);
+    if (borne.partie) borne.menu();
+    if (source === 'camera' && borne.vision.etat === 'eteinte') borne.vision.allumer(reglages.camera);
   }
 
   #brancherJeux() {
@@ -184,8 +195,7 @@ export class Debug {
       if (!fichier) return;
       montrer('Envoi…');
       try {
-        const r = await fetch('/api/musique', { method: 'POST', body: fichier });
-        if (!r.ok) throw new Error((await r.json()).erreur);
+        await stockage.rangerMorceau(fichier);
         regler('morceau', fichier.name);
         await son.chargerMorceau();
         montrer(`« ${fichier.name} » est chargé. Règle son tempo : lance l’écoute, puis tape en rythme.`);

@@ -145,8 +145,8 @@ export class EcranMenu {
     c.restore();
   }
 
-  #etatCamera(c, L, { etat, message }, { encre, accent }) {
-    const s = { camera: 'Autorise la caméra pour jouer', modeles: 'La borne se réveille…', erreur: message }[etat] ?? '';
+  #etatCamera(c, L, { etat, message, charge }, { encre, accent }) {
+    const s = { camera: 'Autorise la caméra pour jouer', modeles: `La borne se réveille… ${Math.round(charge * 100)} %`, erreur: message }[etat] ?? '';
     texte(c, s, L / 2, 826, 40, { couleur: accent, contour: encre, largeur: L * 0.92 });
   }
 }

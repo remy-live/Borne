@@ -8,7 +8,9 @@ import { Photographe } from './noyau/photo.js';
 import { chargerPoses } from './noyau/poses.js';
 import { Scene } from './noyau/scene.js';
 import { Son } from './noyau/son.js';
+import { stockage } from './noyau/stockage.js';
 import { Vision } from './noyau/vision.js';
+import { accueillir } from './accueil.js';
 import { Debug } from './debug.js';
 
 const bus = new Bus(), scene = new Scene(document.getElementById('scene')), equipe = new Equipe();
@@ -26,6 +28,7 @@ addEventListener('keydown', e => {
   if (e.target.matches('input, select, button, textarea')) return;
   if (e.code === 'KeyD') debug.basculer();
   else if (e.code === 'Escape') borne.menu();
+  else if (e.code === 'KeyF') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   else if (e.code === 'KeyP') bus.annoncer('photo', { manuelle: true });
   else if (TOUCHES[e.code] && !e.repeat) borne.commander(TOUCHES[e.code]);
   else return;
@@ -57,6 +60,8 @@ function boucle() {
 requestAnimationFrame(boucle);
 
 if (new URLSearchParams(location.search).has('debug')) debug.basculer(true);
-borne.son.reveiller();
-borne.son.chargerMorceau().catch(e => console.warn('Disco :', e.message));
-vision.allumer(reglages.camera);
+const allumerSon = () => { borne.son.reveiller(); borne.son.chargerMorceau().catch(e => console.warn('Disco :', e.message)); };
+const allumer = () => { allumerSon(); vision.allumer(reglages.camera); };
+document.body.classList.toggle('en-ligne', stockage.enLigne);
+if (stockage.enLigne) accueillir({ camera: allumer, souris: () => { allumerSon(); debug.simuler('souris', 1); } });
+else allumer();

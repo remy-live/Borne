@@ -5,23 +5,33 @@ on joue seul ou à deux, et la borne prend des photos aux moments drôles.
 
 Par Rémy DEVODDERE.
 
-## Lancer
+**Jouer en ligne : https://remy-live.github.io/Borne/**
 
-Il faut [Node.js](https://nodejs.org) (version 18 ou plus) et Google Chrome.
+## Lancer pour une fête
+
+Il faut [Node.js](https://nodejs.org) (version 18 ou plus) et Google Chrome. Rien à installer d'autre : la borne marche sans Internet.
 
 ```
-npm install
 npm start
 ```
 
-Au premier lancement, la borne télécharge les modèles de détection (environ 10 Mo). Ensuite, elle marche sans Internet.
 Pour une soirée, `npm run kiosque` ouvre la borne en plein écran. Sur Mac, un double-clic sur `lancer.command` fait tout.
 Pour quitter le plein écran : Cmd + Q sur Mac, Alt + F4 sous Windows.
 
 Les images de la caméra ne quittent jamais l'ordinateur. MediaPipe essaie d'envoyer un journal d'utilisation à Google :
-le serveur de la borne interdit à la page tout échange avec l'extérieur, donc rien ne part.
+la page s'interdit tout échange avec un autre site (première ligne de `public/index.html`), donc rien ne part.
 
 Les photos et la mini-vidéo de chaque partie vont dans `photos/`, un dossier par soirée. Git les ignore.
+
+## En ligne
+
+GitHub Pages sert `public/` tel quel à chaque envoi sur `main`. C'est la même borne, avec trois différences :
+
+- une page d'accueil, car le navigateur attend un clic avant d'ouvrir la caméra et le son ;
+- les photos restent dans la page : un clic sur l'écran de résultat les enregistre toutes ;
+- les questions, le morceau et les poses ajoutés dans le debug restent dans le navigateur de celui qui les ajoute.
+
+Il faut un écran large et un ordinateur assez récent.
 
 ## Commander
 
@@ -31,6 +41,7 @@ Les photos et la mini-vidéo de chaque partie vont dans `photos/`, un dossier pa
 | Choisir | Lever les deux bras | Entrée ou Espace | Clic sur la carte |
 | Revenir au menu | | Échap | |
 | Prendre une photo pendant un jeu | | P | |
+| Plein écran | | F | |
 | Debug | | D | |
 
 Des boutons d'arcade USB se comportent comme un clavier : il suffit de leur donner ces touches.
@@ -87,7 +98,7 @@ Les décors sont dans `public/src/dessin/decor.js`, les chapeaux et lunettes dan
 ## Ajouter une pose
 
 Dans le panneau de debug, « Enregistrer une pose » : on donne un nom, on prend la pose, elle est dans le yoga ou le mur.
-Chaque pose est un petit fichier de `poses/`.
+Les poses sont dans `public/poses.json`, une par ligne : envoyées sur GitHub, elles arrivent aussi en ligne.
 
 ## Brancher des lumières
 
@@ -101,15 +112,17 @@ bus.ecouter('photo', () => envoyer('photo'));
 ## Organisation
 
 ```
-serveur/            serveur local, modèles, lancement de Chrome
-poses/              poses du yoga et du mur
-contenu/            questions et blagues
+serveur/            serveur local, lancement de Chrome
 musique/            morceau du disco (ignoré par Git)
+contenu/perso/      questions et blagues personnelles (ignoré par Git)
+public/contenu/     questions et blagues d'origine
+public/mediapipe/   moteur de détection de Google, version 1.5.0 (licence Apache 2.0)
+public/modeles/     modèles du corps et du visage
 public/src/noyau/   caméra, détourage, joueurs, gestes, squelette, son, photos, mini-vidéo
 public/src/ecrans/  menu, placement, partie, résultat
 public/src/jeux/    un fichier par jeu
 public/src/dessin/  personnages, visages, accessoires, décors, outils
-tests/              parties jouées par des robots, navigation par gestes
+tests/              parties jouées par des robots, navigation par gestes, version en ligne
 ```
 
 Pour les tests : `npm install --no-save playwright`, puis `npm test`.

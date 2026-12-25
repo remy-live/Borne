@@ -13,6 +13,7 @@ export class Vision {
     Object.assign(this, { scene, equipe, video });
     this.etat = 'eteinte'; // eteinte, camera, modeles, prete, erreur
     this.message = '';
+    this.charge = 0;          // part du moteur de détection déjà téléchargée
     this.stats = { parSeconde: 0, msCorps: 0, msVisages: 0, msDecoupe: 0, retard: 0, calcul: '' };
     this.decoupe = null;      // les joueurs détourés, sur fond transparent
     this.decoupeLe = -1e9;
@@ -50,7 +51,7 @@ export class Vision {
     } catch (e) {
       this.etat = 'erreur';
       this.message = {
-        NotAllowedError: 'La caméra est refusée. Autorise-la dans Chrome, et dans les réglages de confidentialité de l’ordinateur.',
+        NotAllowedError: 'La caméra est refusée. Autorise-la dans le navigateur, et dans les réglages de confidentialité de l’ordinateur.',
         NotFoundError: 'Aucune caméra trouvée. Branche-la, la borne la prendra toute seule.',
         NotReadableError: 'La caméra est déjà utilisée par une autre application.'
       }[e.name] ?? `La détection n'a pas démarré : ${e.message}`;
@@ -76,12 +77,16 @@ export class Vision {
     this.travailleur?.terminate();
     this.occupeeDepuis = 0;
     return new Promise((ok, rate) => {
-      const w = this.travailleur = new Worker(new URL('./vision.worker.js', import.meta.url), { type: 'module' });
+      // Lancé depuis un blob, le processus hérite de la règle de sécurité de index.html : lui non plus ne parle à personne
+      const depart = `import ${JSON.stringify(new URL('./vision.worker.js', import.meta.url).href)};`;
+      const lien = URL.createObjectURL(new Blob([depart], { type: 'text/javascript' }));
+      const w = this.travailleur = new Worker(lien, { type: 'module' });
       const echec = message => { this.travailleur = null; w.terminate(); rate(new Error(message)); };
       w.onerror = e => echec(e.message || 'fichiers de détection introuvables');
       w.onmessage = ({ data }) => {
         if (data.type === 'erreur') return echec(data.message);
-        if (data.type === 'pret') { this.stats.calcul = data.calcul; w.onmessage = m => this.#recevoir(m.data); ok(); }
+        if (data.type === 'charge') this.charge = data.part;
+        if (data.type === 'pret') { URL.revokeObjectURL(lien); this.stats.calcul = data.calcul; w.onmessage = m => this.#recevoir(m.data); ok(); }
       };
       w.postMessage({ type: 'demarrer' });
     });

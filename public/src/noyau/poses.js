@@ -1,5 +1,6 @@
 // Compare la pose d'un joueur à un modèle par les angles : la taille et la place ne comptent pas.
 import { borner, ecartAngle } from './maths.js';
+import { stockage } from './stockage.js';
 import { REPOS, mesurerPose, miroir } from './squelette.js';
 
 const MEMBRES = ['brasG', 'brasD', 'jambeG', 'jambeD'];
@@ -8,17 +9,12 @@ const TOLERANCE = { bras: 48, jambe: 58, torse: 34 }; // au-delà de marge + tol
 
 let toutes = [];
 
-export async function chargerPoses() {
-  const reponse = await fetch('/api/poses');
-  if (!reponse.ok) throw new Error('Les poses sont illisibles');
-  toutes = await reponse.json();
-}
+export async function chargerPoses() { toutes = await stockage.poses(); }
 
 export const posesPour = jeu => toutes.filter(p => p.jeux.includes(jeu));
 
 export async function enregistrerPose(pose) {
-  const reponse = await fetch('/api/poses', { method: 'POST', body: JSON.stringify(pose) });
-  if (!reponse.ok) throw new Error((await reponse.json()).erreur);
+  await stockage.rangerPose(pose);
   await chargerPoses();
 }
 

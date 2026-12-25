@@ -1,9 +1,0 @@
-{
-  "nom": "La théière",
-  "jeux": ["mur"],
-  "torse": 14,
-  "brasG": [-60, 55],
-  "brasD": [112, 150],
-  "jambeG": [-9, -4],
-  "jambeD": [9, 4]
-}

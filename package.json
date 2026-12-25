@@ -1,6 +1,6 @@
 {
   "name": "borne",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Borne de jeux à la caméra pour anniversaires et mariages",
   "author": "Rémy DEVODDERE",
@@ -10,9 +10,6 @@
     "start": "node serveur/index.js --ouvrir",
     "kiosque": "node serveur/index.js --kiosque",
     "serveur": "node serveur/index.js",
-    "test": "node tests/parties.js && node tests/gestes.js"
-  },
-  "dependencies": {
-    "@mediapipe/tasks-vision": "1.5.0"
+    "test": "node tests/parties.js && node tests/gestes.js && node tests/enligne.js"
   }
 }

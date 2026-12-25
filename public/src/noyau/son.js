@@ -1,7 +1,6 @@
 // Bruitages et rythme fabriqués à la volée : aucun fichier à charger.
 import { reglages } from '../reglages.js';
-
-const MORCEAU = '/musique/disco'; // déposé depuis le panneau de debug
+import { stockage } from './stockage.js';
 
 const GAMME = [523.25, 659.25, 783.99, 1046.5];
 // Boucle de 16 doubles-croches pour le jeu Disco
@@ -157,9 +156,7 @@ export class Son {
   async chargerMorceau() {
     this.morceau = null;
     if (!reglages.morceau) return 0;
-    const r = await fetch(MORCEAU);
-    if (!r.ok) throw new Error('morceau introuvable');
-    this.morceau = await this.contexte.decodeAudioData(await r.arrayBuffer());
+    this.morceau = await this.contexte.decodeAudioData(await stockage.morceau());
     return this.morceau.duration;
   }
 }

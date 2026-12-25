@@ -1,0 +1,14 @@
+[
+  {"id":"l-arbre","nom":"L’arbre","jeux":["yoga"],"torse":0,"brasG":[-172,-188],"brasD":[172,188],"jambeG":[-4,0],"jambeD":[62,-52]},
+  {"id":"l-etoile","nom":"L’étoile","jeux":["yoga","mur"],"torse":0,"brasG":[-128,-128],"brasD":[128,128],"jambeG":[-26,-26],"jambeD":[26,26]},
+  {"id":"la-deesse","nom":"La déesse","jeux":["yoga","mur"],"torse":0,"brasG":[-90,-180],"brasD":[90,180],"jambeG":[-62,-4],"jambeD":[62,4]},
+  {"id":"la-demi-lune","nom":"La demi-lune","jeux":["yoga"],"torse":26,"brasG":[-196,-206],"brasD":[148,152],"jambeG":[-6,-4],"jambeD":[6,4]},
+  {"id":"la-fusee","nom":"La fusée","jeux":["mur"],"torse":0,"brasG":[-170,-180],"brasD":[170,180],"jambeG":[-6,-3],"jambeD":[6,3]},
+  {"id":"la-theiere","nom":"La théière","jeux":["mur"],"torse":14,"brasG":[-60,55],"brasD":[112,150],"jambeG":[-9,-4],"jambeD":[9,4]},
+  {"id":"le-disco","nom":"Le disco","jeux":["mur"],"torse":-6,"brasG":[-52,58],"brasD":[138,142],"jambeG":[-12,-6],"jambeD":[24,16]},
+  {"id":"le-flamant-rose","nom":"Le flamant rose","jeux":["yoga","mur"],"torse":0,"brasG":[-104,-84],"brasD":[104,84],"jambeG":[-3,0],"jambeD":[70,-20]},
+  {"id":"le-grand-t","nom":"Le grand T","jeux":["mur"],"torse":0,"brasG":[-90,-90],"brasD":[90,90],"jambeG":[-7,-3],"jambeD":[7,3]},
+  {"id":"le-guerrier","nom":"Le guerrier","jeux":["yoga","mur"],"torse":0,"brasG":[-90,-90],"brasD":[90,90],"jambeG":[-58,-4],"jambeD":[42,40]},
+  {"id":"le-pharaon","nom":"Le pharaon","jeux":["mur"],"torse":0,"brasG":[-90,-180],"brasD":[90,0],"jambeG":[-8,-4],"jambeD":[8,4]},
+  {"id":"le-triangle","nom":"Le triangle","jeux":["yoga"],"torse":62,"brasG":[180,180],"brasD":[4,2],"jambeG":[-30,-28],"jambeD":[30,28]}
+]
