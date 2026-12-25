@@ -75,7 +75,7 @@ class Regles {
       this.entartes.set(j, 1.8);
       partie.perdre(j, 1, { x: o.x, y: o.y - 90, mot: 'Splatch !', son: 'tarte' });
       partie.eclats.jeter(j.corps.nez.x, j.corps.nez.y, ['#fff', '#f3e6d0'], { nombre: 26, force: 520, taille: 13 });
-      partie.photo(j);
+      partie.tempsFort(j);
     } else if (main) {
       o.pris = true;
       partie.gagner(j, o.genre === 'etoile' ? 3 : 1, { x: o.x, y: o.y - 60 });
@@ -107,6 +107,7 @@ export default {
   detection: 'corps',
   cadrage: 'buste',
   duree: 60,
+  accessoire: 'cotillon',
   theme: { encre: '#5a1846', accent: '#ffe27a', teinte: '#e0488f', decor: fete },
   creer: partie => new Regles(partie),
   robot(m, j, partie) {

@@ -21,7 +21,7 @@ Pour quitter le plein écran : Cmd + Q sur Mac, Alt + F4 sous Windows.
 Les images de la caméra ne quittent jamais l'ordinateur. MediaPipe essaie d'envoyer un journal d'utilisation à Google :
 le serveur de la borne interdit à la page tout échange avec l'extérieur, donc rien ne part.
 
-Les photos vont dans `photos/`, un dossier par soirée. Git les ignore.
+Les photos et la mini-vidéo de chaque partie vont dans `photos/`, un dossier par soirée. Git les ignore.
 
 ## Commander
 
@@ -40,21 +40,40 @@ Des boutons d'arcade USB se comportent comme un clavier : il suffit de leur donn
 | Jeu | Détection | Principe |
 |---|---|---|
 | Les écureuils gourmands | visage | Ouvrir la bouche sous une noisette, la refermer dessus |
+| La bataille de peinture | corps | Couvrir le tableau avec les mains, attraper le pot pour le gros pinceau |
 | L'oiseau en squat | corps | S'accroupir pour descendre, se relever pour monter |
 | La pluie de cadeaux | corps | Attraper avec les mains, esquiver les tartes |
+| Qui de nous deux ? | corps, à deux | Lever le bras du côté de la bonne personne : êtes-vous d'accord ? |
 | La course de haies | corps | Sauter ou se baisser |
 | Le duel de grimaces | visage | Faire la même tête que l'émoji |
+| Le gardien de but | corps | Arrêter les ballons, mains, tête ou pieds |
 | Le ping-pong néon | corps | La main guide la raquette ; seul, on joue contre la borne |
+| Ne ris pas ! | visage | Garder son sérieux face aux blagues, au miroir déformant et à la patate |
 | Le mur qui arrive | corps | Prendre la forme du trou |
 | La fièvre du disco | corps | Poser les mains sur les cercles, en rythme |
+| Les as du ciel | corps | Écarter les bras et se pencher pour passer dans les anneaux |
 | 1, 2, 3, soleil ! | corps | Courir sur place, se figer quand le soleil ouvre les yeux |
 | La pièce montée | corps | Garder le plateau droit |
+| Le miroir | corps | L'un invente une pose, l'autre la copie |
 | Le yoga de l'aube | corps | Tenir la pose jusqu'à la photo |
+
+## Préparer une soirée
+
+Tout se règle dans le panneau de debug (touche D) et reste enregistré :
+
+- **Titre de la soirée** : écrit sur chaque photo.
+- **Jeux au menu** : décocher ceux qui ne vont pas avec la fête.
+- **Questions et blagues** : celles de « Qui de nous deux ? » et de « Ne ris pas ! ». Tes textes vont dans `contenu/perso/`, que Git ignore.
+- **Morceau du disco** : choisir un fichier audio, lancer l'écoute, taper le tempo en rythme, puis donner la seconde du premier temps.
+- **Effets** : détourage des joueurs, liseré, chapeaux, ralenti, écran « Rouge contre Bleu », mini-vidéo.
+
+Le détourage demande le plus de calcul. Si la borne rame, le panneau le signale : c'est la première case à décocher.
 
 ## Debug
 
-La touche D ouvre le panneau : images par seconde, temps de calcul, mesures de chaque joueur, journal des annonces,
-choix de la caméra, titre de la soirée. On peut y jouer sans caméra, à la souris ou avec des robots, et rejouer une vidéo filmée.
+Le même panneau montre les images par seconde, les temps de calcul, l'état du jeu en cours, les mesures de chaque joueur et
+le journal des annonces. On peut y jouer sans caméra, à la souris ou avec des robots, et rejouer une vidéo filmée.
+« Copier le rapport » met toutes ces mesures dans le presse-papiers, pratique pour décrire un problème.
 
 ## Ajouter un jeu
 
@@ -63,7 +82,7 @@ Le contrat est décrit en haut de `public/src/noyau/partie.js`. La fonction `rob
 elle sert à l'aperçu du menu et aux tests, donc un nouveau jeu a les deux d'office.
 
 Chaque jeu a son univers : ses couleurs et son décor sont dans son `theme`, et le menu prend sa couleur.
-Les décors sont dans `public/src/dessin/decor.js`.
+Les décors sont dans `public/src/dessin/decor.js`, les chapeaux et lunettes dans `public/src/dessin/accessoires.js`.
 
 ## Ajouter une pose
 
@@ -72,7 +91,7 @@ Chaque pose est un petit fichier de `poses/`.
 
 ## Brancher des lumières
 
-Les jeux annoncent ce qui se passe (`decompte`, `depart`, `reussi`, `rate`, `photo`, `victoire`…) sans savoir qui écoute.
+Les jeux annoncent ce qui se passe (`decompte`, `depart`, `reussi`, `rate`, `fort`, `photo`, `victoire`…) sans savoir qui écoute.
 La liste est dans `public/src/noyau/bus.js`. Un futur module Arduino n'aura qu'à s'abonner :
 
 ```js
@@ -84,10 +103,12 @@ bus.ecouter('photo', () => envoyer('photo'));
 ```
 serveur/            serveur local, modèles, lancement de Chrome
 poses/              poses du yoga et du mur
-public/src/noyau/   caméra, joueurs, gestes, squelette, son, photos
+contenu/            questions et blagues
+musique/            morceau du disco (ignoré par Git)
+public/src/noyau/   caméra, détourage, joueurs, gestes, squelette, son, photos, mini-vidéo
 public/src/ecrans/  menu, placement, partie, résultat
 public/src/jeux/    un fichier par jeu
-public/src/dessin/  personnages, visages, décors, outils
+public/src/dessin/  personnages, visages, accessoires, décors, outils
 tests/              parties jouées par des robots, navigation par gestes
 ```
 

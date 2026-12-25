@@ -19,8 +19,10 @@ export class EcranMenu {
     this.cartes = new Map();
   }
 
-  get jeu() { return JEUX[this.#rang(this.choisi)]; }
-  #rang(i) { return ((i % JEUX.length) + JEUX.length) % JEUX.length; }
+  // Les jeux retirés dans le debug ne se voient plus ; s'ils le sont tous, on les remet
+  get jeux() { const l = JEUX.filter(j => !reglages.jeuxCaches.includes(j.id)); return l.length ? l : JEUX; }
+  get jeu() { return this.#jeu(this.choisi); }
+  #jeu(i) { const { jeux } = this, n = jeux.length; return jeux[((i % n) + n) % n]; }
 
   entrer() {
     this.gestes.remettre();
@@ -30,7 +32,7 @@ export class EcranMenu {
   }
 
   #carte(i) {
-    const jeu = JEUX[this.#rang(i)];
+    const jeu = this.#jeu(i);
     if (!this.cartes.has(jeu.id)) {
       const image = document.createElement('canvas');
       image.width = APERCU.l; image.height = APERCU.h;
@@ -84,7 +86,7 @@ export class EcranMenu {
     const { scene, equipe, vision, source } = this.borne, { L, H } = scene, { l, h, haut } = this.#mesures;
     // Le menu prend la couleur du jeu : elle glisse de l'une à l'autre avec le carrousel
     const base = Math.round(this.position), gauche = Math.floor(this.position), k = this.position - gauche;
-    const [a, b] = [gauche, gauche + 1].map(i => JEUX[this.#rang(i)].theme);
+    const [a, b] = [gauche, gauche + 1].map(i => this.#jeu(i).theme);
     const theme = Object.fromEntries(['teinte', 'encre', 'accent'].map(nom => [nom, melerCouleurs(a[nom], b[nom], k)]));
     voile(c, L, H, source === 'camera' && vision.utilisable ? 0.62 : 1, theme.teinte);
     for (const [x, y, r] of [[0.06, 0.94, 330], [0.97, 0.06, 300], [0.9, 1.02, 210], [0.12, 0.02, 180]]) ovale(c, voiler(theme.accent, 0.16), L * x, H * y, r + Math.sin(t / 1600 + x * 9) * 16);
@@ -111,7 +113,7 @@ export class EcranMenu {
     }
     this.#remplir(c, L / 2 - l / 2, haut, l, h, theme.accent);
     const { jeu } = this, y = haut + h;
-    etiquette(c, `${jeu.detection === 'visage' ? 'Avec le visage' : 'Avec le corps'}, à ${CADRAGES[jeu.cadrage].metres}. 1 ou 2 joueurs`, L / 2, y + 2, { taille: 25, fond: theme.encre });
+    etiquette(c, `${jeu.detection === 'visage' ? 'Avec le visage' : 'Avec le corps'}, à ${CADRAGES[jeu.cadrage].metres}. ${jeu.deux ? 'À deux' : '1 ou 2 joueurs'}`, L / 2, y + 2, { taille: 25, fond: theme.encre });
     texte(c, jeu.nom, L / 2, y + 72, 70, { largeur: L * 0.8, contour: theme.encre });
     texte(c, jeu.regle, L / 2, y + 130, 33, { graisse: 600, largeur: L * 0.9, contour: theme.encre });
     const absent = !equipe.meneur(t);

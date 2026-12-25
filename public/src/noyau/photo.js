@@ -16,11 +16,16 @@ export class Photographe {
     this.eclair = 0;
   }
 
-  // Appelé juste après le dessin du jeu
-  prendre(t, { jeu, progression }, manuelle = false) {
-    // Les photos automatiques sont réparties sur la partie, pas toutes prises dans les dix premières secondes
+  // Les photos automatiques sont réparties sur la partie, pas toutes prises dans les dix premières secondes
+  pret(t, { progression }) {
     const permises = Math.min(reglages.photosParPartie, 1 + Math.floor(progression * reglages.photosParPartie * 1.2));
-    if (!manuelle && (this.photos.length >= permises || t - this.derniere < PAUSE * 1000)) return;
+    return this.photos.length < permises && t - this.derniere > PAUSE * 1000;
+  }
+
+  // Appelé juste après le dessin du jeu. Renvoie vrai si la photo est prise.
+  prendre(t, partie, manuelle = false) {
+    if (!manuelle && !this.pret(t, partie)) return false;
+    const { jeu } = partie;
     this.derniere = t;
     this.eclair = 1;
     const { canvas } = this.scene, bandeau = Math.round(canvas.height * 0.09);
@@ -47,6 +52,7 @@ export class Photographe {
       } catch { photo.rangee = false; }
       if (!photo.rangee) console.warn('Une photo n’a pas pu être rangée');
     }, 'image/jpeg', 0.9);
+    return true;
   }
 
   avancer(dt) { this.eclair = Math.max(0, this.eclair - dt * 3); }

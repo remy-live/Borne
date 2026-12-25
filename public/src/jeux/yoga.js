@@ -77,6 +77,7 @@ export default {
   detection: 'corps',
   cadrage: 'pied',
   duree: 66,
+  accessoire: 'fleurs',
   theme: { encre: '#1f4a4f', accent: '#ffb59a', teinte: '#3f8f8c', decor: aube },
   creer: partie => new Regles(partie),
   robot(m, j, partie) {

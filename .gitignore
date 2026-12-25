@@ -1,6 +1,8 @@
 node_modules/
 modeles/
 photos/
+musique/
+contenu/perso/
 .profil-chrome/
 .DS_Store
 tests/captures/

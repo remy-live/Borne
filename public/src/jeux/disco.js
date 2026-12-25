@@ -1,9 +1,11 @@
 import { auHasard, distance } from '../noyau/maths.js';
+import { reglages } from '../reglages.js';
 import { AMBRE, CREME, anneau, forme, ovale, trait, voiler } from '../dessin/outils.js';
 import { club } from '../dessin/decor.js';
 import { gant } from '../dessin/pantin.js';
 
-const RYTHME = 112, TEMPS = 60 / RYTHME;
+// Le rythme de la borne, ou le tempo du morceau choisi dans le debug
+const rythme = () => (reglages.morceau ? reglages.tempo : 112);
 const ANNONCE = 1.15;   // secondes entre l'apparition d'une cible et son temps
 const FENETRE = 0.24;   // secondes d'avance ou de retard acceptées
 const RAYON = 0.34;     // en torses
@@ -14,6 +16,7 @@ const COULEURS = { mainG: '#ff5fa2', mainD: '#4fd1ff' };
 class Regles {
   constructor(partie) {
     this.partie = partie;
+    this.mesure = 60 / rythme(); // secondes entre deux battements
     this.cibles = [];
     this.battement = 3; // laisse une mesure pour entrer dans le rythme
     this.series = new Map(partie.joueurs.map(j => [j, 0]));
@@ -24,11 +27,11 @@ class Regles {
 
   avancer() {
     const { partie } = this;
-    while (this.battement * TEMPS < partie.temps + ANNONCE && this.battement * TEMPS < partie.duree - 1) {
+    while (this.battement * this.mesure < partie.temps + ANNONCE && this.battement * this.mesure < partie.duree - 1) {
       const mains = Math.random() < 0.22 ? ['mainG', 'mainD'] : [auHasard(['mainG', 'mainD'])]; // parfois les deux
       for (const main of mains) {
         const place = auHasard(PLACES[main]);
-        for (const j of partie.joueurs) this.cibles.push({ j, main, place, quand: this.battement * TEMPS, etat: 'attend' });
+        for (const j of partie.joueurs) this.cibles.push({ j, main, place, quand: this.battement * this.mesure, etat: 'attend' });
       }
       this.battement += this.cadence;
     }
@@ -61,9 +64,7 @@ class Regles {
   }
 
   dessiner(c) {
-    const { partie } = this, { L, H, temps } = partie, pulse = 1 - (temps / TEMPS) % 1;
-    c.fillStyle = 'rgba(26,11,61,.36)';
-    c.fillRect(0, 0, L, H);
+    const { partie } = this, { L, H, temps } = partie, pulse = 1 - (temps / this.mesure) % 1;
     ['#ff5fa2', '#ffd23f', '#4fd1ff'].forEach((couleur, i) => { // projecteurs, plus forts sur le temps
       const x = L * (0.5 + (i - 1) * 0.42), bout = L / 2 + Math.sin(temps * 0.8 + i * 2.1) * L * 0.42;
       c.globalAlpha = 0.09 + pulse * 0.1;
@@ -108,8 +109,9 @@ export default {
   detection: 'corps',
   cadrage: 'buste',
   duree: 60,
-  theme: { encre: '#1a0b3d', accent: '#ff5fa2', teinte: '#5b21b6', decor: club },
-  rythme: RYTHME,
+  accessoire: 'fluo',
+  theme: { encre: '#1a0b3d', accent: '#ff5fa2', teinte: '#5b21b6', voile: 'rgba(26,11,61,.36)', decor: club },
+  get rythme() { return rythme(); },
   creer: partie => new Regles(partie),
   robot(m, j, partie) {
     if (!j.corps) return;

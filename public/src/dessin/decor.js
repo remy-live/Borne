@@ -228,3 +228,106 @@ export function aube(c, L, H) {
     for (let i = 0; i < 4; i++) ovale(c, '#3f8a5c', x + (s ? -1 : 1) * 34, 110 + i * 150 + k * 36, 34, 9, (s ? 1 : -1) * 0.5);
   }
 }
+
+// --- Qui de nous deux ? : le jeu télévisé des cœurs ---
+
+const petitCoeur = (c, couleur, x, y, r) => forme(c, couleur, () => {
+  c.moveTo(x, y + r);
+  c.bezierCurveTo(x - r * 1.7, y - r * 0.1, x - r * 0.9, y - r * 1.4, x, y - r * 0.45);
+  c.bezierCurveTo(x + r * 0.9, y - r * 1.4, x + r * 1.7, y - r * 0.1, x, y + r);
+});
+
+export function boudoir(c, L, H) {
+  c.fillStyle = '#d6336c';
+  c.fillRect(0, 0, L, H);
+  c.fillStyle = '#f0453a';
+  c.fillRect(0, 0, L / 2, H);
+  c.fillStyle = '#2b7fff';
+  c.fillRect(L / 2, 0, L / 2, H);
+  for (let y = 0; y < 9; y++) for (let x = 0; x * 116 < L + 116; x++) petitCoeur(c, 'rgba(255,255,255,.13)', x * 116 + (y % 2) * 58, y * 104 + 20, 23);
+  petitCoeur(c, '#ff8fb3', L / 2, H * 0.5, 330);
+  petitCoeur(c, '#ffc2d6', L / 2, H * 0.5, 280);
+  c.fillStyle = '#7a1b45';
+  c.fillRect(0, H * 0.88, L, H);
+  for (let i = 0; i * 54 < L; i++) { ovale(c, '#ffd98a', i * 54 + 27, H * 0.88, 11); ovale(c, '#fffaf0', i * 54 + 27, H * 0.88, 6); }
+}
+
+// --- Peinture : l'atelier ---
+
+export function atelier(c, L, H) {
+  c.fillStyle = '#f7f1e6';
+  c.fillRect(0, 0, L, H);
+  for (let i = 0; i * 160 < L; i++) boite(c, 'rgba(180,160,130,.16)', i * 160, 0, 4, H * 0.86); // lambris
+  for (let i = 0; i < 26; i++) { // vieilles taches
+    const x = fixe(i) * L, y = fixe(i + 31) * H * 0.8, couleur = ['#ffd23f', '#7ed957', '#38c6d9', '#ff9ec9', '#b79cf0'][i % 5];
+    c.globalAlpha = 0.35;
+    ovale(c, couleur, x, y, 10 + fixe(i + 7) * 26);
+    ovale(c, couleur, x + 28, y + 18, 7);
+    c.globalAlpha = 1;
+  }
+  c.fillStyle = '#c99a66';
+  c.fillRect(0, H * 0.86, L, H);
+  for (const [x, couleur] of [[0.05, '#f0453a'], [0.11, '#ffc43d'], [0.89, '#7ed957'], [0.95, '#2b7fff']]) { // pots
+    boite(c, '#dfe5ea', L * x - 38, H * 0.8, 76, 84, 8);
+    boite(c, couleur, L * x - 38, H * 0.8, 76, 22, 8);
+    boite(c, couleur, L * x + 8, H * 0.81, 15, 58, 7);
+  }
+}
+
+// --- Gardien : le stade, la nuit ---
+
+export function stadeNuit(c, L, H) {
+  ciel(c, L, H, '#0c1b3a', '#1d3b6e');
+  for (const x of [0.27, 0.73]) { // projecteurs
+    boite(c, '#33466e', L * x - 7, H * 0.1, 14, H * 0.32);
+    for (let i = 0; i < 8; i++) { ovale(c, 'rgba(255,250,214,.2)', L * x - 54 + (i % 4) * 36, H * 0.06 + Math.floor(i / 4) * 34, 30); ovale(c, '#fffce6', L * x - 54 + (i % 4) * 36, H * 0.06 + Math.floor(i / 4) * 34, 13); }
+  }
+  boite(c, '#16294f', 0, H * 0.27, L, H * 0.24);
+  for (let r = 0; r < 6; r++) for (let i = 0; i * 34 < L; i++)
+    ovale(c, ['#5b78b0', '#7d97c9', '#f0453a', '#fffaf0', '#ffc43d', '#42598a'][Math.floor(fixe(r * 57 + i) * 6)], i * 34 + (r % 2) * 17, H * 0.295 + r * 31, 10);
+  for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? '#2f9a4d' : '#38ab58'; c.fillRect(0, H * 0.5 + i * H * 0.06, L, H * 0.06 + 1); }
+}
+
+// --- Miroir : le théâtre ---
+
+export function theatre(c, L, H) {
+  ciel(c, L, H, '#3a1258', '#7a2a9c');
+  for (const x of [0.27, 0.73]) { // deux grands miroirs
+    boite(c, '#ffc43d', L * x - 262, 74, 524, H * 0.78, 262);
+    reflet(c, L * x - 238, 98, 476, H * 0.78 - 48, 238);
+    for (let i = 0; i < 15; i++) { const a = Math.PI * (1 + i / 14); ovale(c, '#fff6cf', L * x + Math.cos(a) * 250, 336 + Math.sin(a) * 250, 10); }
+  }
+  for (const s of [0, 1]) for (let i = 0; i < 4; i++) boite(c, i % 2 ? '#c2234f' : '#9c1a40', s ? L - (i + 1) * 30 : i * 30, 0, 32, H * 0.9);
+  for (let i = 0; i * 120 < L; i++) forme(c, i % 2 ? '#c2234f' : '#9c1a40', () => { c.moveTo(i * 120, 0); c.lineTo(i * 120 + 120, 0); c.lineTo(i * 120 + 120, 44); c.quadraticCurveTo(i * 120 + 60, 104, i * 120, 44); });
+  c.fillStyle = '#8a4f2c';
+  c.fillRect(0, H * 0.89, L, H);
+}
+
+function reflet(c, x, y, l, h, r) { // reflet d'un miroir
+  const g = c.createLinearGradient(x, y, x + l, y + h);
+  for (const [k, couleur] of [[0, '#cfe6ff'], [0.45, '#f3faff'], [0.55, '#d6e9ff'], [1, '#b5d3f7']]) g.addColorStop(k, couleur);
+  c.fillStyle = g;
+  c.beginPath(); c.roundRect(x, y, l, h, r); c.fill();
+}
+
+// --- Ne ris pas : le cirque ---
+
+export function cirque(c, L, H) {
+  c.fillStyle = '#fff3d6';
+  c.fillRect(0, 0, L, H);
+  for (let i = 0; i < 22; i += 2) forme(c, '#f0453a', () => { const a = Math.PI * i / 22, b = Math.PI * (i + 1) / 22, r = L * 1.2; c.moveTo(L / 2, -60); c.lineTo(L / 2 + Math.cos(a) * r, -60 + Math.sin(a) * r); c.lineTo(L / 2 + Math.cos(b) * r, -60 + Math.sin(b) * r); });
+  for (let i = 0; i * 100 < L; i++) ovale(c, i % 2 ? '#ffc43d' : '#2b7fff', i * 100 + 50, 0, 50, 58);
+  ovale(c, '#e2b06a', L / 2, H * 1.04, L * 0.62, 150);
+  for (let i = 0; i < 17; i++) { const a = Math.PI * (1.04 + i / 16 * 0.92); ovale(c, i % 2 ? '#2b7fff' : '#ffc43d', L / 2 + Math.cos(a) * L * 0.62, H * 1.04 + Math.sin(a) * 150, 30, 22); }
+}
+
+// --- Avion : le grand ciel ---
+
+export function azur(c, L, H) {
+  ciel(c, L, H, '#1c7fd6', '#6cc4f2', '#d9f3ff');
+  ovale(c, 'rgba(255,248,214,.5)', L * 0.82, H * 0.15, 120); ovale(c, '#fff6cf', L * 0.82, H * 0.15, 74);
+  for (let i = 0; i < 9; i++) { // mer de nuages
+    const x = fixe(i + 3) * L, y = H * (0.8 + fixe(i + 17) * 0.18), e = 0.8 + fixe(i + 29);
+    for (const [dx, dy, r] of [[-110, 12, 60], [-40, -18, 84], [52, -6, 74], [126, 16, 50]]) ovale(c, '#fff', x + dx * e, y + dy * e, r * e, r * e * 0.62);
+  }
+}

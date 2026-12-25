@@ -1,10 +1,11 @@
 // Caméra et détection. Traduit l'image de la webcam en points de la scène, vue en miroir.
 const NOMS = {
-  nez: 0, oreilleG: 7, oreilleD: 8, epauleG: 11, epauleD: 12, coudeG: 13, coudeD: 14, poignetG: 15, poignetD: 16,
+  nez: 0, oeilG: 2, oeilD: 5, oreilleG: 7, oreilleD: 8, epauleG: 11, epauleD: 12, coudeG: 13, coudeD: 14, poignetG: 15, poignetD: 16,
   hancheG: 23, hancheD: 24, genouG: 25, genouD: 26, chevilleG: 27, chevilleD: 28
 };
 const INDEX = { mainG: [15, 19], mainD: [16, 20] };
-const CORPS_TOUTES_LES = 6;  // en jeu de visage, le corps ne sert qu'à retrouver les têtes
+const CORPS_TOUTES_LES = 6;  // en jeu de visage sans détourage, le corps ne sert qu'à retrouver les têtes
+const DECOUPE_VIEILLE = 1200; // ms : au-delà, on remontre l'image normale
 const TROP_LONG = 6000;      // ms sans réponse avant de relancer la détection
 
 export class Vision {
@@ -12,7 +13,9 @@ export class Vision {
     Object.assign(this, { scene, equipe, video });
     this.etat = 'eteinte'; // eteinte, camera, modeles, prete, erreur
     this.message = '';
-    this.stats = { parSeconde: 0, msCorps: 0, msVisages: 0, retard: 0, calcul: '' };
+    this.stats = { parSeconde: 0, msCorps: 0, msVisages: 0, msDecoupe: 0, retard: 0, calcul: '' };
+    this.decoupe = null;      // les joueurs détourés, sur fond transparent
+    this.decoupeLe = -1e9;
     this.dernierTemps = -1;
     this.numero = 0;
     this.occupeeDepuis = 0;
@@ -92,17 +95,22 @@ export class Vision {
     return { x: (L - l * e) / 2, y: (H - h * e) / 2, l: l * e, h: h * e };
   }
 
-  dessiner(c) {
+  // Sans découpe récente alors que quelqu'un est là, mieux vaut l'image normale qu'un décor vide
+  detourageFiable(t) { return t - this.decoupeLe < DECOUPE_VIEILLE || this.equipe.presents(t).length === 0; }
+
+  dessiner(c, image = this.video) {
     const k = this.cadre;
     c.save();
     c.translate(this.scene.L, 0);
     c.scale(-1, 1);
-    c.drawImage(this.video, k.x, k.y, k.l, k.h);
+    c.drawImage(image, k.x, k.y, k.l, k.h);
     c.restore();
   }
 
+  dessinerJoueurs(c, t) { if (this.decoupe && t - this.decoupeLe < DECOUPE_VIEILLE) this.dessiner(c, this.decoupe); }
+
   // Envoie la dernière image si la précédente est traitée : jamais de file d'attente, donc peu de retard
-  chercher(t, avecVisages) {
+  chercher(t, { visages, decouper, contour }) {
     if (this.etat !== 'prete') return;
     if (this.occupeeDepuis) {
       if (t - this.occupeeDepuis > TROP_LONG) {
@@ -114,10 +122,10 @@ export class Vision {
     if (this.video.readyState < 2 || this.video.currentTime === this.dernierTemps) return;
     this.dernierTemps = this.video.currentTime;
     this.occupeeDepuis = t;
-    const chercherCorps = !avecVisages || this.numero++ % CORPS_TOUTES_LES === 0;
-    const tetes = avecVisages ? this.equipe.joueurs.map(j => this.#tete(j, t)) : [];
+    const chercherCorps = !visages || decouper || this.numero++ % CORPS_TOUTES_LES === 0;
+    const tetes = visages ? this.equipe.joueurs.map(j => this.#tete(j, t)) : [];
     createImageBitmap(this.video).then(
-      image => this.travailleur.postMessage({ type: 'image', image, t, chercherCorps, tetes }, [image]),
+      image => this.travailleur.postMessage({ type: 'image', image, t, chercherCorps, tetes, decouper, contour }, [image]),
       () => { this.occupeeDepuis = 0; });
   }
 
@@ -154,6 +162,12 @@ export class Vision {
       }), t);
       s.msCorps = s.msCorps * 0.9 + r.msCorps * 0.1;
     }
+    if (r.decoupe) {
+      this.decoupe?.close();
+      this.decoupe = r.decoupe;
+      this.decoupeLe = t;
+    }
+    s.msDecoupe = s.msDecoupe * 0.9 + r.msDecoupe * 0.1;
     r.visages.forEach((v, i) => {
       if (!v) return;
       const { expressions, ...points } = v;

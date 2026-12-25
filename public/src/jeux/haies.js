@@ -50,6 +50,7 @@ class Regles {
         o.casse = true;
         q.chute = 1.1;
         partie.perdre(j, 0, { x: q.x + 40, y: q.sol - 190 * q.haut, mot: 'Aïe !' });
+        partie.tempsFort(j);
         partie.eclats.jeter(q.x + 40, q.sol - 60, o.genre === 'haie' ? ['#fffaf0', j.couleur] : ['#ffc43d', '#1d1a2b'], { nombre: 18 });
       }
     }
@@ -136,6 +137,7 @@ export default {
   detection: 'corps',
   cadrage: 'pied',
   duree: 60,
+  accessoire: 'bandeau',
   theme: { encre: '#1f2f63', accent: '#ffc43d', teinte: '#d8512f', decor: stade },
   unite: 'm',
   creer: partie => new Regles(partie),

@@ -89,7 +89,7 @@ class Regles {
         o.juges.add(j);
         vol.etourdi = 1.2;
         partie.perdre(j, 0, { x: vol.x + 60, y: vol.y - 60, mot: 'Boum !' });
-        partie.photo(j);
+        partie.tempsFort(j);
         partie.eclats.jeter(vol.x, vol.y, [j.couleur, j.clair, '#fff'], { nombre: 18, taille: 11 });
       } else if (o.x < vol.x - LARGEUR / 2 - RAYON) {
         o.juges.add(j);
@@ -100,8 +100,6 @@ class Regles {
 
   dessiner(c) {
     const { partie } = this, { L, H } = partie;
-    c.fillStyle = 'rgba(255,138,122,.22)';
-    c.fillRect(0, 0, L, H);
     for (const o of this.obstacles) {
       sucre(c, o.x, -20, o.trou - o.demi, o.trou - o.demi);
       sucre(c, o.x, o.trou + o.demi, H + 20, o.trou + o.demi);
@@ -125,7 +123,8 @@ export default {
   detection: 'corps',
   cadrage: 'buste',
   duree: 60,
-  theme: { encre: '#4b2559', accent: '#ffd166', teinte: '#d9607c', decor: crepuscule },
+  accessoire: 'helice',
+  theme: { encre: '#4b2559', accent: '#ffd166', teinte: '#d9607c', voile: 'rgba(255,138,122,.22)', decor: crepuscule },
   creer: partie => new Regles(partie),
   robot(m, j, partie) {
     const { vols, obstacles, etoiles } = partie.regles, vol = vols.get(j);

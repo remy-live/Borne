@@ -58,12 +58,14 @@ class Regles {
       if (!j.corps) continue;
       e.passe = e.score >= JUSTE;
       const { x, y } = j.corps.nez;
-      if (e.passe) partie.gagner(j, 1, { x, y: y - j.torse * 0.8, mot: e.score > 0.9 ? 'Parfait !' : 'Passé !' });
-      else {
+      if (e.passe) {
+        partie.gagner(j, 1, { x, y: y - j.torse * 0.8, mot: e.score > 0.9 ? 'Parfait !' : 'Passé !' });
+        partie.photo(j);
+      } else {
         partie.perdre(j, 0, { x, y: y - j.torse * 0.8, mot: 'Bonk !', son: 'tarte' });
         partie.eclats.jeter(j.hanches.x, j.epaules.y, [this.couleur, '#fff8e7', '#8a3a2a'], { nombre: 34, force: 760, taille: 19 });
+        partie.tempsFort(j);
       }
-      partie.photo(j);
     }
   }
 
@@ -120,6 +122,7 @@ export default {
   detection: 'corps',
   cadrage: 'pied',
   duree: 60,
+  accessoire: 'casque',
   theme: { encre: '#0b3f57', accent: '#ffc43d', teinte: '#0f7f99', decor: plateau },
   creer: partie => new Regles(partie),
   robot(m, j, partie) {

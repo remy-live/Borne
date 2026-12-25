@@ -10,8 +10,14 @@ import disco from './disco.js';
 import soleil from './soleil.js';
 import gateau from './gateau.js';
 import yoga from './yoga.js';
+import couple from './couple.js';
+import peinture from './peinture.js';
+import gardien from './gardien.js';
+import miroir from './miroir.js';
+import rire from './rire.js';
+import avion from './avion.js';
 
-export const JEUX = [ecureuils, oiseau, cadeaux, haies, grimaces, pong, mur, disco, soleil, gateau, yoga];
+export const JEUX = [ecureuils, peinture, oiseau, cadeaux, couple, haies, grimaces, gardien, pong, rire, mur, disco, avion, soleil, gateau, miroir, yoga];
 
 // Où se placer selon le jeu. torse et nez : taille et hauteur attendues dans l'image (écran de 900 de haut).
 // marge : de combien le torse peut s'en écarter, enfants compris.

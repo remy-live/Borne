@@ -54,7 +54,7 @@ class Regles {
     p.tombe = { x, y: p.y, sens: Math.sign(p.place), etages: p.etages, vie: 0.9 };
     partie.perdre(j, 0, { x: p.x, y: p.y - 150, mot: 'Patatras !', son: 'tarte' });
     partie.eclats.jeter(x, Math.min(p.y + 120, partie.H - 60), PARFUMS, { nombre: 40, force: 700, taille: 17 });
-    partie.photo(j);
+    partie.tempsFort(j);
     Object.assign(p, NEUF, { attente: 1.4 });
   }
 
@@ -119,6 +119,7 @@ export default {
   detection: 'corps',
   cadrage: 'buste',
   duree: 60,
+  accessoire: 'toque',
   theme: { encre: '#5b2a3c', accent: '#ffd98a', teinte: '#c9647c', decor: reception },
   creer: partie => new Regles(partie),
   robot(m, j, partie) {

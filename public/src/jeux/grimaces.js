@@ -87,6 +87,7 @@ export default {
   detection: 'visage',
   cadrage: 'visage',
   duree: 54,
+  accessoire: 'papillon',
   theme: { encre: '#1d1a2b', accent: '#ffd400', teinte: '#f08a00', decor: bd },
   creer: partie => new Regles(partie),
   robot(m, j, partie) {

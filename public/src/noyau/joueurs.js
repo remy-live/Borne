@@ -45,6 +45,7 @@ export class Joueur {
     this.vuCorps = this.vuVisage = -1e9;
     this.torse = this.agitation = this.hauteur = 0;
     this.score = 0;
+    this.portrait = null;
   }
 
   present(t) { return Math.max(this.vuCorps, this.vuVisage) > t - OUBLI; }
@@ -52,6 +53,17 @@ export class Joueur {
   get epaules() { return milieu(this.corps.epauleG, this.corps.epauleD); }
   get hanches() { return milieu(this.corps.hancheG, this.corps.hancheD); }
   get mains() { return [this.corps.mainG, this.corps.mainD]; }
+  // Repère de la tête, pour poser un accessoire ou tirer un portrait : milieu des yeux,
+  // inclinaison, et taille = écart entre les coins extérieurs des yeux
+  tete(t) {
+    if (this.visageVisible(t)) return this.visage;
+    if (!this.corps) return null;
+    const { oeilG, oeilD, oreilleG: g, oreilleD: d } = this.corps;
+    return {
+      ...milieu(oeilG, oeilD), angle: Math.atan2(d.y - g.y, d.x - g.x), bx: 0, by: 0.85,
+      taille: Math.max(distance(g, d) * 0.62, this.torse * 0.17) // de profil, les oreilles se rapprochent
+    };
+  }
   get mainsLevees() {
     const p = this.corpsBrut;
     return p !== null && Math.max(p.mainG.y, p.mainD.y) < p.nez.y - this.torse * 0.12;

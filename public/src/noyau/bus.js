@@ -2,7 +2,7 @@
 // le journal de debug et, plus tard, l'Arduino des lumières.
 //
 // Annonces : menu, choix {jeu}, placement {jeu}, decompte {reste}, depart {jeu},
-//   reussi {joueur}, rate {joueur}, photo {joueur}, pause, reprise, fin {jeu}, victoire {joueur}
+//   reussi {joueur}, rate {joueur}, photo {joueur}, fort {joueur}, bruit {son}, pause, reprise, fin {jeu}, victoire {joueur}
 export class Bus {
   #ecouteurs = new Map();
 

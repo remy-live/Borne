@@ -5,10 +5,16 @@
 //   detection            'corps' ou 'visage'
 //   cadrage              'visage', 'buste' ou 'pied' : la distance à la borne
 //   duree                en secondes
-//   theme                { encre, accent, teinte, decor(c, L, H) } : les couleurs et le décor du jeu
+//   theme                { encre, accent, teinte, decor(c, L, H) } : les couleurs et le décor du jeu,
+//                        et facultativement voile : une couleur posée sur l'image brute de la caméra
 //   rythme               facultatif, en battements par minute
 //   equipes, tete        facultatifs : noms et couleurs des équipes, tête affichée à côté des scores
-//   creer(partie)        renvoie { avancer(dt), dessiner(c) }
+//   accessoire           facultatif : nom d'un accessoire de dessin/accessoires.js, posé sur la tête
+//   deux                 vrai si le jeu n'a de sens qu'à deux
+//   incarne              vrai si le jeu représente lui-même les joueurs : ils ne sont pas montrés en grand
+//   creer(partie)        renvoie { avancer(dt), dessiner(c) } et, si besoin :
+//                          derriere(c, opacite)  ce qui se dessine entre le décor et les joueurs
+//                          bilan                 { titre, detail } pour l'écran de résultat
 //   robot(m, joueur, partie, dt)   fait jouer une marionnette : aperçus, tests, debug
 import { reglages } from '../reglages.js';
 import { AMBRE, Bulles, Eclats, ROUGE } from '../dessin/outils.js';
@@ -16,8 +22,9 @@ import { borner } from './maths.js';
 
 export class Partie {
   // vue : ce qui porte la largeur L et la hauteur H, qui peuvent changer en cours de partie
-  constructor(jeu, { joueurs, vue, annoncer = () => {} }) {
-    Object.assign(this, { jeu, joueurs, vue, annoncer });
+  // imageTete(joueur, decore) : sa tête en direct, dans un carré, avec l'accessoire du jeu ou sans
+  constructor(jeu, { joueurs, vue, annoncer = () => {}, imageTete }) {
+    Object.assign(this, { jeu, joueurs, vue, annoncer, imageTete });
     this.solo = joueurs.length === 1;
     this.duree = jeu.duree * reglages.dureePartie;
     this.temps = 0;
@@ -69,4 +76,6 @@ export class Partie {
   }
 
   photo(joueur) { this.annoncer('photo', { joueur }); }
+  // Un moment à ne pas rater : ralenti, zoom, puis photo
+  tempsFort(joueur) { this.annoncer('fort', { joueur }); }
 }

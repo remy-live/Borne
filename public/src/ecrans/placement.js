@@ -21,7 +21,7 @@ export class EcranPlacement {
 
   entrer() {
     this.borne.equipe.liberer();
-    this.nombre = 1;
+    this.nombre = this.jeu.deux ? 2 : 1;
     this.hesite = 0;
     this.tenu = 0;
     this.absence = 0;
@@ -38,10 +38,12 @@ export class EcranPlacement {
     this.absence = places.length ? 0 : this.absence + dt;
     if (this.absence > ABANDON) return this.borne.menu();
     // Une détection qui clignote ne doit pas faire changer le nombre de joueurs
-    this.hesite = places.length && places.length !== this.nombre ? this.hesite + dt : 0;
+    this.hesite = !this.jeu.deux && places.length && places.length !== this.nombre ? this.hesite + dt : 0;
     if (this.hesite > 0.7) { this.nombre = places.length; this.hesite = 0; this.tenu = 0; }
     const joueurs = places.slice(0, this.nombre);
-    this.avis = joueurs.map((j, i) => ({ j, ...this.#juger(j, this.#centre(i)) }));
+    // Seul devant un jeu à deux : on lui donne la silhouette la plus proche
+    const rang = (j, i) => (joueurs.length < this.nombre ? Number(j.epaules.x > this.borne.scene.L / 2) : i);
+    this.avis = joueurs.map((j, i) => ({ j, i: rang(j, i), ...this.#juger(j, this.#centre(rang(j, i))) }));
     const bon = this.avis.length === this.nombre && this.avis.every(a => a.bon);
     this.tenu = bon ? this.tenu + dt : Math.max(0, this.tenu - dt * 2);
     if (this.tenu > TENIR[this.nombre]) this.borne.jouer(this.jeu, joueurs);
@@ -62,7 +64,7 @@ export class EcranPlacement {
   commander(ordre) {
     if (ordre !== 'valider') return;
     const joueurs = this.borne.equipe.presents(performance.now()).slice(0, this.nombre);
-    if (joueurs.length) this.borne.jouer(this.jeu, joueurs);
+    if (joueurs.length >= (this.jeu.deux ? 2 : 1)) this.borne.jouer(this.jeu, joueurs);
   }
 
   cliquer() { this.commander('valider'); }
@@ -74,7 +76,7 @@ export class EcranPlacement {
     calque.width = L; calque.height = H;
     voile(k, L, H, 0.66, encre);
     const formes = Array.from({ length: this.nombre }, (_, i) => construire(POSE, { x: this.#centre(i), sol, torse }));
-    formes.forEach((p, i) => silhouette(k, p, this.avis[i]?.bon ? VERT : CREME, 1.62));
+    formes.forEach((p, i) => silhouette(k, p, this.avis.find(a => a.i === i)?.bon ? VERT : CREME, 1.62));
     k.globalCompositeOperation = 'destination-out';
     formes.forEach(p => silhouette(k, p, '#000', 1.5));
     c.drawImage(calque, 0, 0);
@@ -94,7 +96,8 @@ export class EcranPlacement {
     c.beginPath(); c.roundRect(x, y, l, h, 20); c.stroke();
 
     if (!this.avis.length) texte(c, 'Viens te placer dans la silhouette', L / 2, H * 0.5 + Math.sin(t / 260) * 7, 56, { couleur: accent });
-    this.avis.forEach((a, i) => this.#conseil(c, a, this.#centre(i), t, this.jeu.theme));
+    for (const a of this.avis) this.#conseil(c, a, this.#centre(a.i), t, this.jeu.theme);
+    if (this.nombre === 2 && this.avis.length === 1) texte(c, 'Il faut être deux !', this.#centre(1 - this.avis[0].i), H * 0.5 + Math.sin(t / 260) * 7, 52, { couleur: accent });
     if (this.nombre === 1 && this.avis.length) etiquette(c, 'À deux ? Il suffit d’entrer dans l’image', L - 300, H - 62, { taille: 27, fond: encre });
     if (this.tenu) boite(c, VERT, 0, 122, L * Math.min(1, this.tenu / TENIR[this.nombre]), 16);
   }

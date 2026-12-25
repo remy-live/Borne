@@ -37,7 +37,7 @@ class Regles {
         q.place = Math.max(0, q.place - 0.22);
         q.pris = 1.3;
         partie.perdre(j, 0, { x: j.corps.nez.x, y: j.corps.nez.y - j.torse * 0.7, mot: 'Vu !' });
-        partie.photo(j);
+        partie.tempsFort(j);
       }
     }
   }
@@ -127,6 +127,7 @@ export default {
   detection: 'corps',
   cadrage: 'buste',
   duree: 70,
+  accessoire: 'soleil',
   theme: { encre: '#1c5a7a', accent: '#ffd23f', teinte: '#1e95c9', decor: plage },
   creer: partie => new Regles(partie),
   robot(m, j, partie) {

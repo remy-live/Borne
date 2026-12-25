@@ -15,6 +15,25 @@ const CHEVEUX = ['#4a2c2a', '#2b2440'], PANTALON = '#33304a';
 export const teteJoueur = (c, place, joueur, mimique) =>
   frimousse(c, place, { peau: PEAU, cheveux: CHEVEUX[joueur.numero ?? 0], bandeau: joueur.couleur }, mimique);
 
+// Tête ronde cerclée de la couleur du joueur : son vrai portrait si on l'a, sinon un dessin
+export function medaillon(c, joueur, jeu, x, y, r, mimique = { sourire: 0.9 }) {
+  ovale(c, joueur.couleur, x, y, r * 1.12);
+  if (joueur.portrait) return c.drawImage(joueur.portrait, x - r, y - r, r * 2, r * 2);
+  ovale(c, joueur.clair, x, y, r);
+  (jeu.tete ?? teteJoueur)(c, { x, y: y - r * 0.12, taille: r * 0.58 }, joueur, mimique);
+}
+
+// La tête en direct dans un rond : image vient de partie.imageTete()
+export function hublot(c, joueur, image, x, y, r) {
+  ovale(c, joueur.couleur, x, y, r * 1.12);
+  c.save();
+  c.beginPath();
+  c.arc(x, y, r, 0, 7);
+  c.clip();
+  c.drawImage(image, x - r, y - r, r * 2, r * 2);
+  c.restore();
+}
+
 export function bonhomme(c, joueur) {
   const p = joueur.corps, t = torseDe(p) || joueur.torse, { couleur, ombre, visage: v } = joueur;
   for (const m of ['jambeG', 'jambeD']) {

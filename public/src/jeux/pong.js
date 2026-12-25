@@ -86,8 +86,6 @@ class Regles {
 
   dessiner(c) {
     const { partie, balle: b } = this, { L, H } = partie;
-    c.fillStyle = 'rgba(20,10,58,.4)';
-    c.fillRect(0, 0, L, H);
     for (const y of [HAUT - 8, H - BAS]) neon(c, '#ff4fd8', 24, y, L - 48, 8, 4);
     for (let y = HAUT + 24; y < H - BAS - 20; y += 58) boite(c, 'rgba(255,250,240,.45)', L / 2 - 5, y, 10, 32, 5);
     for (const [i, { points }] of this.cotes.entries()) texte(c, points, L * (i ? 0.62 : 0.38), H * 0.86, 150, { contour: null, couleur: 'rgba(255,250,240,.3)' });
@@ -113,7 +111,8 @@ export default {
   detection: 'corps',
   cadrage: 'buste',
   duree: 70,
-  theme: { encre: '#140a3a', accent: '#fff45c', teinte: '#a3209b', decor: arcade },
+  accessoire: 'lunettes3d',
+  theme: { encre: '#140a3a', accent: '#fff45c', teinte: '#a3209b', voile: 'rgba(20,10,58,.4)', decor: arcade },
   creer: partie => new Regles(partie),
   robot(m, j, partie) {
     const { balle, cotes } = partie.regles, i = cotes.findIndex(q => q.joueur === j), versLui = (i ? balle.vx : -balle.vx) > 0;

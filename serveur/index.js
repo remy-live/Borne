@@ -1,7 +1,7 @@
 // Petit serveur local : sert la borne, range les photos et les poses.
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
-import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { preparerModeles } from './modeles.js';
@@ -11,18 +11,22 @@ const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT) || 4321;
 const PHOTOS = process.env.PHOTOS || path.join(RACINE, 'photos');
 const POSES = process.env.POSES || path.join(RACINE, 'poses');
-const TAILLE_MAX = 12 * 1024 * 1024;
+const CONTENU = path.join(RACINE, 'contenu');          // textes d'origine
+const PERSO = process.env.PERSO || path.join(CONTENU, 'perso'); // textes personnels, ignorés par git
+const MUSIQUE = process.env.MUSIQUE || path.join(RACINE, 'musique');
+const TAILLE_MAX = 40 * 1024 * 1024;
 
 const DOSSIERS = [ // le premier préfixe qui correspond gagne
   ['/mediapipe/', path.join(RACINE, 'node_modules/@mediapipe/tasks-vision')],
   ['/modeles/', path.join(RACINE, 'modeles')],
   ['/photos/', PHOTOS],
+  ['/musique/', MUSIQUE],
   ['/', path.join(RACINE, 'public')]
 ];
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.wasm': 'application/wasm',
-  '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg'
+  '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webm': 'video/webm'
 };
 
 // La page ne peut parler qu'à ce serveur. MediaPipe tente d'envoyer un journal d'utilisation
@@ -46,20 +50,33 @@ async function lireCorps(req) {
   let taille = 0;
   for await (const m of req) {
     taille += m.length;
-    if (taille > TAILLE_MAX) throw Object.assign(new Error('Envoi trop gros'), { code: 413 });
+    if (taille > TAILLE_MAX) refuser(413, 'Envoi trop gros');
     morceaux.push(m);
   }
   return Buffer.concat(morceaux);
 }
 
+// On reconnaît un fichier à ses premiers octets, pas à ce qu'il prétend être
+const debute = (donnees, position, signature) => donnees.subarray(position, position + signature.length).equals(Buffer.from(signature, 'latin1'));
+function extensionImage(d) {
+  if (debute(d, 0, '\xff\xd8')) return 'jpg';
+  if (debute(d, 4, 'ftyp')) return 'mp4';
+  if (debute(d, 0, '\x1a\x45\xdf\xa3')) return 'webm';
+  return null;
+}
+const estSonore = d => debute(d, 0, 'ID3') || (d[0] === 0xff && (d[1] & 0xe0) === 0xe0) || debute(d, 0, 'RIFF')
+  || debute(d, 4, 'ftyp') || debute(d, 0, 'OggS') || debute(d, 0, 'fLaC');
+const refuser = (code, message) => { throw Object.assign(new Error(message), { code }); };
+
+// Photos et mini-vidéos
 async function rangerPhoto(req, url) {
-  const image = await lireCorps(req);
-  if (image[0] !== 0xff || image[1] !== 0xd8) throw Object.assign(new Error('Ce n’est pas un JPEG'), { code: 400 });
+  const image = await lireCorps(req), extension = extensionImage(image);
+  if (!extension) refuser(400, 'Ni une photo, ni une vidéo');
   // Une soirée continue après minuit : jusqu'à 6 h, on reste dans le dossier de la veille
   const t = new Date(), soir = new Date(t - 6 * 3600e3);
   const jour = `${soir.getFullYear()}-${deux(soir.getMonth() + 1)}-${deux(soir.getDate())}`;
   const heure = `${deux(t.getHours())}h${deux(t.getMinutes())}m${deux(t.getSeconds())}`;
-  const nom = `${heure}-${String(t.getMilliseconds()).padStart(3, '0')}-${slug(url.searchParams.get('jeu') || 'photo')}.jpg`;
+  const nom = `${heure}-${String(t.getMilliseconds()).padStart(3, '0')}-${slug(url.searchParams.get('jeu') || 'photo')}.${extension}`;
   await mkdir(path.join(PHOTOS, jour), { recursive: true });
   await writeFile(path.join(PHOTOS, jour, nom), image);
   return { fichier: `${jour}/${nom}` };
@@ -73,9 +90,28 @@ async function listerPoses() {
 async function rangerPose(req) {
   const pose = JSON.parse(await lireCorps(req));
   const id = slug(pose.nom);
-  if (!id) throw Object.assign(new Error('Il faut un nom'), { code: 400 });
+  if (!id) refuser(400, 'Il faut un nom');
   await writeFile(path.join(POSES, `${id}.json`), JSON.stringify(pose, null, 2) + '\n');
   return { id };
+}
+
+// Questions et blagues : la version personnelle si elle existe, sinon celle d'origine
+async function lireContenu(nom) {
+  return readFile(path.join(PERSO, `${nom}.txt`), 'utf8').catch(() => readFile(path.join(CONTENU, `${nom}.txt`), 'utf8'));
+}
+
+async function rangerContenu(req, nom) {
+  const texte = (await lireCorps(req)).toString('utf8').trim(), fichier = path.join(PERSO, `${nom}.txt`);
+  if (!texte) return rm(fichier, { force: true });
+  await mkdir(PERSO, { recursive: true });
+  await writeFile(fichier, texte + '\n');
+}
+
+async function rangerMusique(req) {
+  const son = await lireCorps(req);
+  if (!estSonore(son)) refuser(400, 'Ce n’est pas un fichier audio reconnu');
+  await mkdir(MUSIQUE, { recursive: true });
+  await writeFile(path.join(MUSIQUE, 'disco'), son);
 }
 
 async function servirFichier(req, res, chemin) {
@@ -101,6 +137,13 @@ const serveur = http.createServer(async (req, res) => {
     if (route === 'POST /api/photos') return repondre(res, 201, await rangerPhoto(req, url));
     if (route === 'GET /api/poses') return repondre(res, 200, await listerPoses());
     if (route === 'POST /api/poses') return repondre(res, 201, await rangerPose(req));
+    const [, textes] = url.pathname.match(/^\/api\/contenu\/(questions|blagues)$/) ?? [];
+    if (textes && req.method === 'POST') { await rangerContenu(req, textes); return repondre(res, 201, {}); }
+    if (textes && req.method === 'GET') {
+      res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+      return res.end(await lireContenu(textes));
+    }
+    if (route === 'POST /api/musique') { await rangerMusique(req); return repondre(res, 201, {}); }
     if (req.method !== 'GET' && req.method !== 'HEAD') return repondre(res, 405, { erreur: 'Méthode refusée' });
     await servirFichier(req, res, decodeURIComponent(url.pathname));
   } catch (e) {

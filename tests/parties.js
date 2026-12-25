@@ -21,11 +21,11 @@ try {
   page.on('pageerror', e => { echecs++; console.log('ERREUR', e.message); });
   await page.goto(`http://localhost:${PORT}/style.css`); // même origine, sans démarrer la borne
   const jeux = await page.evaluate(async () => {
-    const [{ JEUX }, { chargerPoses }] = await Promise.all([import('/src/jeux/index.js'), import('/src/noyau/poses.js')]);
-    await chargerPoses();
-    return JEUX.map(j => j.id);
+    const [{ JEUX }, { chargerPoses }, { chargerContenu }] = await Promise.all([import('/src/jeux/index.js'), import('/src/noyau/poses.js'), import('/src/noyau/contenu.js')]);
+    await Promise.all([chargerPoses(), chargerContenu()]);
+    return JEUX.map(({ id, deux }) => ({ id, nombres: deux ? [2] : [1, 2] }));
   });
-  for (const id of jeux) for (const nombre of [1, 2]) {
+  for (const { id, nombres } of jeux) for (const nombre of nombres) {
     const r = await page.evaluate(async ([id, nombre]) => {
       const [{ JEUX }, { Apercu }] = await Promise.all([import('/src/jeux/index.js'), import('/src/noyau/apercu.js')]);
       const annonces = {}, images = [];
@@ -41,7 +41,7 @@ try {
       }
       return { annonces, images, scores: a.joueurs.map(j => j.score), ms: Math.round(performance.now() - debut) };
     }, [id, nombre]);
-    const bon = r.scores.some(s => s > 0) && r.scores.every(Number.isFinite) && r.annonces.photo > 0;
+    const bon = r.scores.some(s => s > 0) && r.scores.every(Number.isFinite) && (r.annonces.photo ?? 0) + (r.annonces.fort ?? 0) > 0;
     if (!bon) echecs++;
     console.log(bon ? 'ok   ' : 'ECHEC', id.padEnd(10), `${nombre} joueur(s)`, 'scores', r.scores.join(' / ').padEnd(10), JSON.stringify(r.annonces), `${r.ms} ms`);
     for (const [i, img] of r.images.entries()) await writeFile(path.join(CAPTURES, `${id}-${nombre}-${i + 1}.jpg`), Buffer.from(img.split(',')[1], 'base64'));

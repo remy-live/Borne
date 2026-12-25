@@ -1,12 +1,17 @@
 // Détection dans un processus à part : le dessin du jeu ne l'attend jamais.
-// Reçoit une image, renvoie les corps et les visages en coordonnées de l'image (0 à 1).
+// Reçoit une image, renvoie les corps et les visages en coordonnées de l'image (0 à 1),
+// et si on le demande les joueurs détourés, prêts à poser sur un décor.
 import { FaceLandmarker, FilesetResolver, PoseLandmarker } from '/mediapipe/vision_bundle.mjs';
 import moteur from '/mediapipe/wasm/vision_wasm_module_internal.js';
+import { Decoupeur } from './decoupe.js';
 
+const LARGEUR_CORPS = 640;    // le modèle travaille en 256 x 256 : lui donner plus grand coûte sans rien apporter
 const COTE_VISAGE = 256;
 const POINTS_VISAGE = { oeilD: 33, oeilG: 263, front: 10, menton: 152, levreH: 13, levreB: 14 };
 
 let corps = null;
+let decoupage = false;
+const decoupeur = new Decoupeur(), reduite = new OffscreenCanvas(1, 1), cReduite = reduite.getContext('2d');
 let visages = []; // un détecteur par joueur, chacun suit sa propre tête
 
 async function demarrer() {
@@ -38,6 +43,31 @@ async function demarrer() {
   return creer('GPU').catch(() => creer('CPU'));
 }
 
+async function chercherLesCorps(image, t, decouper) {
+  if (decouper !== decoupage) { // changer cette option relance le modèle : seulement quand il le faut
+    await corps.setOptions({ outputSegmentationMasks: decouper });
+    decoupage = decouper;
+  }
+  const h = Math.round(LARGEUR_CORPS * image.height / image.width);
+  if (reduite.height !== h) { reduite.width = LARGEUR_CORPS; reduite.height = h; }
+  cReduite.drawImage(image, 0, 0, LARGEUR_CORPS, h);
+  // Il existe une version avec fonction de rappel, plus économe, mais sur carte graphique
+  // elle rend des masques vides : on prend celle qui copie, et on libère les copies.
+  const r = corps.detectForVideo(reduite, t);
+  const points = r.landmarks.map(corps => corps.map(p => ({ x: p.x, y: p.y, v: p.visibility ?? 1 })));
+  const masques = !decouper ? [] : (r.segmentationMasks ?? []).map(m => ({ l: m.width, h: m.height, valeurs: m.getAsFloat32Array() }));
+  r.close();
+  return { points, masques };
+}
+
+// Un passant au fond n'entre pas dans le décor : on ne garde que les corps de taille comparable
+function garderLesJoueurs({ points, masques }) {
+  const tailles = points.map(p => Math.hypot(p[11].x - p[12].x, p[11].y - p[12].y) + Math.abs(p[11].y - p[23].y));
+  const grand = Math.max(...tailles);
+  const garder = liste => liste.filter((_, i) => tailles[i] > grand * 0.45);
+  return { masques: garder(masques), corps: garder(points) };
+}
+
 // On zoome sur la tête trouvée par le corps : le visage est lu de près comme de loin.
 function lireVisage(i, image, tete, t) {
   const { zone, c, detecteur } = visages[i];
@@ -65,14 +95,18 @@ onmessage = async ({ data }) => {
     }
     return;
   }
-  const { image, t, chercherCorps, tetes } = data;
-  const resultat = { type: 'resultat', t, corps: null, visages: [null, null], msCorps: 0, msVisages: 0 };
+  const { image, t, chercherCorps, tetes, decouper, contour } = data;
+  const resultat = { type: 'resultat', t, corps: null, visages: [null, null], decoupe: null, msCorps: 0, msVisages: 0, msDecoupe: 0 };
   try {
     if (chercherCorps) {
-      const d = performance.now();
-      resultat.corps = corps.detectForVideo(image, t).landmarks
-        .map(points => points.map(p => ({ x: p.x, y: p.y, v: p.visibility ?? 1 })));
+      const d = performance.now(), trouves = await chercherLesCorps(image, t, decouper);
+      resultat.corps = trouves.points;
       resultat.msCorps = performance.now() - d;
+      if (trouves.masques.length) {
+        const e = performance.now();
+        resultat.decoupe = decoupeur.decouper(image, garderLesJoueurs(trouves), contour);
+        resultat.msDecoupe = performance.now() - e;
+      }
     }
     const d = performance.now();
     tetes.forEach((tete, i) => { if (tete) resultat.visages[i] = lireVisage(i, image, tete, t); });
@@ -81,5 +115,5 @@ onmessage = async ({ data }) => {
     resultat.erreur = e.message || String(e);
   }
   image.close();
-  postMessage(resultat);
+  postMessage(resultat, resultat.decoupe ? [resultat.decoupe] : []);
 };

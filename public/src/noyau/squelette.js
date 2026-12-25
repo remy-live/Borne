@@ -18,6 +18,7 @@ export function construire(pose, { x, sol, torse }) {
   p.nez = relatif(cou, l.nez, 0);
   for (const [c, s] of [['G', -1], ['D', 1]]) {
     p[`oreille${c}`] = relatif(cou, l.nez + 0.04, s * 0.17);
+    p[`oeil${c}`] = relatif(cou, l.nez + 0.08, s * 0.08);
     p[`epaule${c}`] = relatif(cou, 0, s * l.epaule);
     p[`hanche${c}`] = { x: s * l.hanche, y: 0, v: 1 };
     const [bras, avant] = pose[`bras${c}`], [cuisse, tibia] = pose[`jambe${c}`];

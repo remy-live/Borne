@@ -1,6 +1,8 @@
 import { reglages } from './reglages.js';
+import { Boomerang } from './noyau/boomerang.js';
 import { Borne } from './noyau/borne.js';
 import { Bus } from './noyau/bus.js';
+import { chargerContenu } from './noyau/contenu.js';
 import { Equipe } from './noyau/joueurs.js';
 import { Photographe } from './noyau/photo.js';
 import { chargerPoses } from './noyau/poses.js';
@@ -11,9 +13,9 @@ import { Debug } from './debug.js';
 
 const bus = new Bus(), scene = new Scene(document.getElementById('scene')), equipe = new Equipe();
 const vision = new Vision({ scene, equipe, video: document.getElementById('video') });
-await Promise.all([chargerPoses(), document.fonts.load('800 40px "Baloo 2"'), document.fonts.load('600 40px "Baloo 2"')]);
+await Promise.all([chargerPoses(), chargerContenu(), document.fonts.load('800 40px "Baloo 2"'), document.fonts.load('600 40px "Baloo 2"')]);
 
-const borne = new Borne({ scene, vision, equipe, bus, son: new Son(bus), photographe: new Photographe(scene) });
+const borne = new Borne({ scene, vision, equipe, bus, son: new Son(bus), photographe: new Photographe(scene), boomerang: new Boomerang(scene) });
 const debug = new Debug(borne);
 window.borne = borne; // pour explorer depuis la console
 
@@ -21,7 +23,7 @@ window.borne = borne; // pour explorer depuis la console
 const TOUCHES = { ArrowRight: 'suivant', ArrowLeft: 'precedent', Enter: 'valider', Space: 'valider' };
 addEventListener('keydown', e => {
   borne.son.reveiller();
-  if (e.target.matches('input, select, button')) return;
+  if (e.target.matches('input, select, button, textarea')) return;
   if (e.code === 'KeyD') debug.basculer();
   else if (e.code === 'Escape') borne.menu();
   else if (e.code === 'KeyP') bus.annoncer('photo', { manuelle: true });
@@ -56,4 +58,5 @@ requestAnimationFrame(boucle);
 
 if (new URLSearchParams(location.search).has('debug')) debug.basculer(true);
 borne.son.reveiller();
+borne.son.chargerMorceau().catch(e => console.warn('Disco :', e.message));
 vision.allumer(reglages.camera);
