@@ -307,6 +307,7 @@ export class Debug {
       `Calcul      corps ${s.msCorps.toFixed(0)} ms, visages ${s.msVisages.toFixed(0)} ms, découpe ${s.msDecoupe.toFixed(0)} ms (${s.calcul || 'pas prêt'})`,
       `Détourage   ${!reglages.detourage ? 'coupé' : t - vision.decoupeLe < 1200 ? 'actif' : 'en attente d’une partie'}`,
       `Retard      ${s.retard.toFixed(0)} ms`,
+      `Corps vus   ${s.vus.toFixed(1)} par image, second joueur rattrapé ${Math.round(s.dePres * 100)} % du temps`,
       `Caméra      ${vision.etat}${video.videoWidth ? `, ${video.videoWidth} x ${video.videoHeight}` : ''}`,
       ...(vision.etat === 'erreur' ? [vision.message] : []),
       `Écran       ${ecran.constructor.name.replace('Ecran', '')}, ${scene.canvas.width} x ${scene.canvas.height}`,

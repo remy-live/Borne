@@ -14,7 +14,7 @@ export class Vision {
     this.etat = 'eteinte'; // eteinte, camera, modeles, prete, erreur
     this.message = '';
     this.charge = 0;          // part du moteur de détection déjà téléchargée
-    this.stats = { parSeconde: 0, msCorps: 0, msVisages: 0, msDecoupe: 0, retard: 0, calcul: '' };
+    this.stats = { parSeconde: 0, msCorps: 0, msVisages: 0, msDecoupe: 0, retard: 0, calcul: '', vus: 0, dePres: 0 };
     this.decoupe = null;      // les joueurs détourés, sur fond transparent
     this.decoupeLe = -1e9;
     this.dernierTemps = -1;
@@ -115,7 +115,8 @@ export class Vision {
   dessinerJoueurs(c, t) { if (this.decoupe && t - this.decoupeLe < DECOUPE_VIEILLE) this.dessiner(c, this.decoupe); }
 
   // Envoie la dernière image si la précédente est traitée : jamais de file d'attente, donc peu de retard
-  chercher(t, { visages, decouper, contour }) {
+  // aDeux : on attend deux joueurs, il faut insister si l'un d'eux manque
+  chercher(t, { visages, decouper, contour, aDeux }) {
     if (this.etat !== 'prete') return;
     if (this.occupeeDepuis) {
       if (t - this.occupeeDepuis > TROP_LONG) {
@@ -130,7 +131,7 @@ export class Vision {
     const chercherCorps = !visages || decouper || this.numero++ % CORPS_TOUTES_LES === 0;
     const tetes = visages ? this.equipe.joueurs.map(j => this.#tete(j, t)) : [];
     createImageBitmap(this.video).then(
-      image => this.travailleur.postMessage({ type: 'image', image, t, chercherCorps, tetes, decouper, contour }, [image]),
+      image => this.travailleur.postMessage({ type: 'image', image, t, chercherCorps, tetes, decouper, contour, aDeux }, [image]),
       () => { this.occupeeDepuis = 0; });
   }
 
@@ -166,6 +167,8 @@ export class Vision {
         return corps;
       }), t);
       s.msCorps = s.msCorps * 0.9 + r.msCorps * 0.1;
+      s.vus = s.vus * 0.95 + r.corps.length * 0.05;       // corps par image, en moyenne
+      s.dePres = s.dePres * 0.95 + (r.dePres ? 0.05 : 0); // part des images où le second a été rattrapé
     }
     if (r.decoupe) {
       this.decoupe?.close();

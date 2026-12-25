@@ -10,6 +10,6 @@
     "start": "node serveur/index.js --ouvrir",
     "kiosque": "node serveur/index.js --kiosque",
     "serveur": "node serveur/index.js",
-    "test": "node tests/parties.js && node tests/gestes.js && node tests/enligne.js"
+    "test": "node tests/corps.js && node tests/parties.js && node tests/gestes.js && node tests/enligne.js"
   }
 }

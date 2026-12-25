@@ -7,7 +7,8 @@ import { etiquette, voile } from './commun.js';
 
 const TENIR = { 1: 3.2, 2: 1.6 };  // seul, on laisse à un ami le temps d'arriver
 const ABANDON = 15;                // secondes sans personne avant de revenir au menu
-const ECART_X = 0.1;               // décalage accepté, en part de la largeur
+const ECART_X = { 1: 0.1, 2: 0.15 }; // décalage accepté, en part de la largeur
+const ARRIVEE = 0.25, DEPART = 2;  // secondes avant de compter un joueur en plus, ou en moins
 const POSE = { ...REPOS, brasG: [-32, -18], brasD: [32, 18] };
 
 export class EcranPlacement {
@@ -39,13 +40,13 @@ export class EcranPlacement {
     if (this.absence > ABANDON) return this.borne.menu();
     // Une détection qui clignote ne doit pas faire changer le nombre de joueurs
     this.hesite = !this.jeu.deux && places.length && places.length !== this.nombre ? this.hesite + dt : 0;
-    if (this.hesite > 0.7) { this.nombre = places.length; this.hesite = 0; this.tenu = 0; }
+    if (this.hesite > (places.length > this.nombre ? ARRIVEE : DEPART)) { this.nombre = places.length; this.hesite = 0; this.tenu = 0; }
     const joueurs = places.slice(0, this.nombre);
     // Seul devant un jeu à deux : on lui donne la silhouette la plus proche
     const rang = (j, i) => (joueurs.length < this.nombre ? Number(j.epaules.x > this.borne.scene.L / 2) : i);
     this.avis = joueurs.map((j, i) => ({ j, i: rang(j, i), ...this.#juger(j, this.#centre(rang(j, i))) }));
     const bon = this.avis.length === this.nombre && this.avis.every(a => a.bon);
-    this.tenu = bon ? this.tenu + dt : Math.max(0, this.tenu - dt * 2);
+    this.tenu = bon ? this.tenu + dt : Math.max(0, this.tenu - dt);
     if (this.tenu > TENIR[this.nombre]) this.borne.jouer(this.jeu, joueurs);
   }
 
@@ -57,7 +58,7 @@ export class EcranPlacement {
     if (taille > max) return { mot: 'Recule', vers: 'arriere' };
     if (this.jeu.cadrage === 'pied' && pieds > this.borne.scene.H * 1.02) return { mot: 'Recule, on ne voit pas tes pieds', vers: 'arriere' };
     if (taille < min) return { mot: 'Avance', vers: 'avant' };
-    if (Math.abs(dx) > ECART_X) return dx > 0 ? { mot: 'Va vers la gauche', vers: 'gauche' } : { mot: 'Va vers la droite', vers: 'droite' };
+    if (Math.abs(dx) > ECART_X[this.nombre]) return dx > 0 ? { mot: 'Va vers la gauche', vers: 'gauche' } : { mot: 'Va vers la droite', vers: 'droite' };
     return { bon: true, mot: 'Parfait, ne bouge plus' };
   }
 

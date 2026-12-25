@@ -119,11 +119,11 @@ contenu/perso/      questions et blagues personnelles (ignoré par Git)
 public/contenu/     questions et blagues d'origine
 public/mediapipe/   moteur de détection de Google, version 1.5.0 (licence Apache 2.0)
 public/modeles/     modèles du corps et du visage
-public/src/noyau/   caméra, détourage, joueurs, gestes, squelette, son, photos, mini-vidéo
+public/src/noyau/   caméra, recherche des deux corps, détourage, joueurs, gestes, squelette, son, photos, mini-vidéo
 public/src/ecrans/  menu, placement, partie, résultat
 public/src/jeux/    un fichier par jeu
 public/src/dessin/  personnages, visages, accessoires, décors, outils
-tests/              parties jouées par des robots, navigation par gestes, version en ligne
+tests/              suivi de deux joueurs, parties jouées par des robots, navigation par gestes, version en ligne
 ```
 
 Pour les tests : `npm install --no-save playwright`, puis `npm test`.

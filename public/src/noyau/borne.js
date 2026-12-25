@@ -96,11 +96,12 @@ export class Borne {
   // --- Boucle ---
 
   avancer(dt, t) {
-    const enJeu = this.ecran instanceof EcranJeu, rapide = dt * (enJeu ? this.vitesse * this.ecran.lenteur : 1);
+    const { ecran } = this, enJeu = ecran instanceof EcranJeu, rapide = dt * (enJeu ? this.vitesse * this.ecran.lenteur : 1);
     if (this.source === 'camera') {
       this.vision.chercher(t, {
         visages: enJeu && this.jeu.detection === 'visage',
-        decouper: enJeu && reglages.detourage && !this.jeu.incarne, contour: reglages.contour
+        decouper: enJeu && reglages.detourage && !this.jeu.incarne, contour: reglages.contour,
+        aDeux: ecran instanceof EcranPlacement || (enJeu && ecran.joueurs.length === 2)
       });
       if (this.vision.etat === 'erreur' && t - this.essai > NOUVEL_ESSAI) { this.essai = t; this.vision.allumer(reglages.camera); }
     } else this.#animer(rapide, t);

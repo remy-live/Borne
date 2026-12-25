@@ -160,8 +160,9 @@ export class Equipe {
       attendus[0].recevoirCorps(g.points, t);
       attendus[1].recevoirCorps(d.points, t);
     } else if (a) {
-      const ecart = j => Math.abs(milieu(j.corpsBrut.epauleG, j.corpsBrut.epauleD).x - a.epaules.x);
-      const connus = attendus.filter(j => j.corpsBrut && j.present(t));
+      // En pleine partie, un joueur perdu garde sa place : celui qu'on voit ne prend pas son rôle
+      const ecart = j => Math.abs(milieu(j.corpsBrut.epauleG, j.corpsBrut.epauleD).x - a.epaules.x) + (j.present(t) ? 0 : a.torse * 0.5);
+      const connus = attendus.filter(j => j.corpsBrut && (this.actifs || j.present(t)));
       (connus.sort((u, v) => ecart(u) - ecart(v))[0] ?? attendus[0]).recevoirCorps(a.points, t);
     }
   }
