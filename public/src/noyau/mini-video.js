@@ -9,7 +9,7 @@ const L = 640, H = 360, BANDEAU = 40;
 const BOUCLES = 2;
 const FORMATS = ['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
 
-export class Boomerang {
+export class MiniVideo {
   constructor(scene) {
     this.scene = scene;
     this.film = this.#pellicule();   // en cours d'enregistrement, tourne en rond

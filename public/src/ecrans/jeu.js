@@ -19,10 +19,10 @@ export class EcranJeu {
   }
 
   entrer() {
-    const { borne, jeu, joueurs } = this, { scene, bus, equipe, photographe, boomerang } = borne;
+    const { borne, jeu, joueurs } = this, { scene, bus, equipe, photographe, miniVideo } = borne;
     equipe.verrouiller(joueurs);
     photographe.recommencer();
-    boomerang.recommencer();
+    miniVideo.recommencer();
     this.toiles = new Map(joueurs.map(j => [j, nouvelleToile()]));
     this.partie = new Partie(jeu, {
       joueurs, vue: scene, annoncer: (nom, detail) => bus.annoncer(nom, detail),
@@ -114,12 +114,12 @@ export class EcranJeu {
 
   // La scène du jeu, photographiée telle quelle
   dessinerScene(c, t) {
-    const { partie } = this, { photographe, boomerang } = this.borne;
+    const { partie } = this, { photographe, miniVideo } = this.borne;
     if (!this.enCours) partie.t = t; // le jeu se voit déjà derrière le décompte
     partie.dessiner(c);
-    if (reglages.miniVideo && this.enCours) boomerang.capter(t);
+    if (reglages.miniVideo && this.enCours) miniVideo.capter(t);
     if (!this.photoDemandee) return;
-    if (photographe.prendre(t, partie, this.photoDemandee.manuelle)) boomerang.garder(t);
+    if (photographe.prendre(t, partie, this.photoDemandee.manuelle)) miniVideo.garder(t);
     this.photoDemandee = null;
   }
 

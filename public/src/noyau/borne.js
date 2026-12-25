@@ -14,8 +14,8 @@ import { placerMarionnettes } from './simulateur.js';
 const NOUVEL_ESSAI = 4000; // ms entre deux tentatives de rallumer la caméra
 
 export class Borne {
-  constructor({ scene, vision, equipe, bus, son, photographe, boomerang }) {
-    Object.assign(this, { scene, vision, equipe, bus, son, photographe, boomerang });
+  constructor({ scene, vision, equipe, bus, son, photographe, miniVideo }) {
+    Object.assign(this, { scene, vision, equipe, bus, son, photographe, miniVideo });
     this.source = 'camera';   // 'camera', 'souris' ou 'robots'
     this.simules = 2;         // nombre de joueurs simulés
     this.vitesse = 1;

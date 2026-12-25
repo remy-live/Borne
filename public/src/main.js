@@ -1,5 +1,5 @@
 import { reglages } from './reglages.js';
-import { Boomerang } from './noyau/boomerang.js';
+import { MiniVideo } from './noyau/mini-video.js';
 import { Borne } from './noyau/borne.js';
 import { Bus } from './noyau/bus.js';
 import { chargerContenu } from './noyau/contenu.js';
@@ -17,9 +17,10 @@ const bus = new Bus(), scene = new Scene(document.getElementById('scene')), equi
 const vision = new Vision({ scene, equipe, video: document.getElementById('video') });
 await Promise.all([chargerPoses(), chargerContenu(), document.fonts.load('800 40px "Baloo 2"'), document.fonts.load('600 40px "Baloo 2"')]);
 
-const borne = new Borne({ scene, vision, equipe, bus, son: new Son(bus), photographe: new Photographe(scene), boomerang: new Boomerang(scene) });
+const borne = new Borne({ scene, vision, equipe, bus, son: new Son(bus), photographe: new Photographe(scene), miniVideo: new MiniVideo(scene) });
 const debug = new Debug(borne);
 window.borne = borne; // pour explorer depuis la console
+document.getElementById('demarrage').remove();
 
 // Un gros bouton d'arcade USB se comporte comme un clavier : ces touches suffisent
 const TOUCHES = { ArrowRight: 'suivant', ArrowLeft: 'precedent', Enter: 'valider', Space: 'valider' };

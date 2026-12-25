@@ -54,9 +54,9 @@ export class EcranResultat {
     this.couronnes = this.vainqueurs.length ? this.vainqueurs : [borneJoueuse];
     borne.equipe.liberer();
     // Trois photos et la mini-vidéo tiennent mieux que quatre photos
-    const { boomerang, photographe } = borne, film = reglages.miniVideo && boomerang.pret;
+    const { miniVideo, photographe } = borne, film = reglages.miniVideo && miniVideo.pret;
     this.images = photographe.photos.slice(film ? -3 : -4).map(p => () => p.image);
-    if (film) { this.images.push(t => boomerang.image(t)); boomerang.enregistrer(jeu); }
+    if (film) { this.images.push(t => miniVideo.image(t)); miniVideo.enregistrer(jeu); }
   }
 
   avancer(dt, t) {

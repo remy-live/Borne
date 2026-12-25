@@ -31,7 +31,8 @@ GitHub Pages sert `public/` tel quel à chaque envoi sur `main`. C'est la même 
 - les photos restent dans la page : un clic sur l'écran de résultat les enregistre toutes ;
 - les questions, le morceau et les poses ajoutés dans le debug restent dans le navigateur de celui qui les ajoute.
 
-Il faut un écran large et un ordinateur assez récent.
+Il faut un écran large et un ordinateur assez récent. Les bloqueurs de publicités jugent un fichier à son nom :
+ne pas en appeler un `boomerang.js`, `analytics.js` ou `tracker.js`, il ne serait pas chargé.
 
 ## Commander
 

@@ -33,6 +33,7 @@ try {
   await page.goto(`${SITE}?debug`);
   await page.waitForFunction(() => window.borne);
   verifier('l’adresse du site mène à la borne', page.url() === `${SITE}public/?debug`, page.url());
+  verifier('le message de démarrage est parti', await page.locator('#demarrage').count() === 0);
   verifier('la caméra attend un clic', await page.evaluate(() => borne.vision.etat) === 'eteinte');
 
   await page.click('#a-camera');
@@ -47,10 +48,10 @@ try {
     borne.simuler('robots', 2);
     borne.lancerDirect(JEUX.find(j => j.id === 'cadeaux'));
   });
-  await page.waitForFunction(() => borne.photographe.photos.length > 0 && borne.boomerang.pret, null, { timeout: 60000 });
+  await page.waitForFunction(() => borne.photographe.photos.length > 0 && borne.miniVideo.pret, null, { timeout: 60000 });
   await page.evaluate(() => { borne.partie.temps = borne.partie.duree; });
-  await page.waitForFunction(() => borne.boomerang.rangee !== null, null, { timeout: 30000 });
-  verifier('photos et vidéo gardées dans la page', await page.evaluate(() => borne.photographe.photos.every(p => p.rangee) && borne.boomerang.rangee));
+  await page.waitForFunction(() => borne.miniVideo.rangee !== null, null, { timeout: 30000 });
+  verifier('photos et vidéo gardées dans la page', await page.evaluate(() => borne.photographe.photos.every(p => p.rangee) && borne.miniVideo.rangee));
   const cadre = await page.locator('#scene').boundingBox();
   const [envoi] = await Promise.all([page.waitForEvent('download'), page.mouse.click(cadre.x + cadre.width / 2, cadre.y + cadre.height * 0.55)]);
   const archive = await envoi.path();
